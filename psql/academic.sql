@@ -166,7 +166,7 @@ CREATE OR REPLACE VIEW vd_object AS
 SELECT oid,
        title,
        class,
-       des,
+       des
 FROM object;  /*這個 View 的資料來源是 object table，並把這些欄位提供出來*/
 /*目的:把API 跟底層 table 隔一層，之後改資料來源可以改 vd_object，API 不一定要跟著重寫*/
 

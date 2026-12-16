@@ -581,6 +581,28 @@ Python 套件管理及後端啟動方式。
 
 ---
 
+### W13：分析歷史紀錄與 PostgreSQL 整合
+
+- 建立 process_eer.web_analysis_history 資料表。
+- 使用 Identity Column 自動產生分析紀錄 ID。
+- 使用 owner_sub 記錄分析紀錄所屬的 Google 帳號。
+- 使用 JSONB 保存模型推論結果。
+- 保存 CSV 檔案名稱、工程師備註及分析時間。
+- 設定 dev_user 所需的 SELECT 與 INSERT 權限。
+- 整合 WEB 的分析結果儲存及歷史紀錄查詢功能。
+
+#### 相關檔案
+
+| 檔案 | 用途 |
+|---|---|
+| psql/analysis_history.sql | 建立歷史紀錄資料表及權限 |
+| WEB/server.py | 執行分析結果新增與查詢 |
+| WEB/site/js/history.js | 顯示個人歷史紀錄 |
+
+目前歷史紀錄使用獨立資料表保存，後續將配合 EER Model 整合 Dataset、Model 與分析執行關係。
+
+---
+
 ## 專案檔案結構
 
 ```text

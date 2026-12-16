@@ -2524,3 +2524,197 @@ app.include_router(summary.router, prefix="/api")
 本階段主要完成 WEB 與 DB API 的服務串接。
 
 Summary API 目前使用 Python Dictionary 提供固定摘要資料，尚未直接查詢 PostgreSQL。
+
+---
+
+## W13：分析歷史紀錄與 PostgreSQL 整合
+
+### 1. 建立分析歷史紀錄資料表
+
+新增檔案：
+
+```text
+psql/analysis_history.sql
+```
+
+建立於 process_eer Schema。
+
+```sql
+CREATE TABLE IF NOT EXISTS process_eer.web_analysis_history (
+    run_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    owner_sub text NOT NULL,
+    file_name text NOT NULL,
+    engineer_note text NOT NULL DEFAULT '',
+    result jsonb NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+### 2. 欄位設計
+
+| Column | Data Type | 說明 |
+|---|---|---|
+| run_id | bigint | 分析紀錄唯一識別碼 |
+| owner_sub | text | Google 帳號識別碼 |
+| file_name | text | 上傳的 CSV 檔案名稱 |
+| engineer_note | text | 工程師備註 |
+| result | jsonb | 模型推論結果 |
+| created_at | timestamptz | 紀錄建立時間 |
+
+run_id 由 PostgreSQL 自動產生，每次成功保存分析結果時建立一筆新的紀錄。
+
+### 3. JSONB 分析結果
+
+由於分析結果包含一般數值、陣列及巢狀資料，因此使用 JSONB 保存目前模型推論的結果。
+
+主要內容包含：
+
+| 欄位 | 說明 |
+|---|---|
+| row_count | 分析資料筆數 |
+| flagged_count | 疑似故障筆數 |
+| threshold | 判定門檻 |
+| top_flagged | 優先排查紀錄 |
+| top_factors | 可疑因子與量測值，位於個別排查紀錄內 |
+
+查詢 JSONB 欄位範例：
+
+```sql
+SELECT
+    run_id,
+    file_name,
+    result ->> 'row_count' AS row_count,
+    result ->> 'flagged_count' AS flagged_count,
+    result ->> 'threshold' AS threshold
+FROM process_eer.web_analysis_history
+ORDER BY run_id DESC;
+```
+
+### 4. 資料庫權限設定
+
+依照最小權限原則，授予應用程式帳號必要的操作權限。
+
+```sql
+GRANT USAGE ON SCHEMA process_eer TO dev_user;
+
+GRANT SELECT, INSERT
+ON TABLE process_eer.web_analysis_history
+TO dev_user;
+```
+
+| Permission | 用途 |
+|---|---|
+| USAGE | 存取指定 Schema |
+| SELECT | 查詢歷史紀錄 |
+| INSERT | 新增分析紀錄 |
+
+目前未額外授予此資料表的 UPDATE 與 DELETE 權限。
+
+### 5. 新增分析紀錄
+
+WEB/server.py 使用 psycopg 連接 PostgreSQL。
+
+透過環境變數 HISTORY_DATABASE_URL 取得資料庫連線設定。
+
+相關函式：
+
+```python
+save_analysis_history(
+    owner_sub,
+    file_name,
+    engineer_note,
+    result
+)
+```
+
+執行 SQL：
+
+```sql
+INSERT INTO process_eer.web_analysis_history
+    (owner_sub, file_name, engineer_note, result)
+VALUES
+    (%s, %s, %s, %s)
+RETURNING run_id;
+```
+
+透過 Jsonb(result) 將 Python Dictionary 轉換為 PostgreSQL JSONB 可接受的資料格式。
+
+使用 RETURNING run_id 取得資料庫自動產生的分析紀錄 ID。
+
+### 6. 查詢個人歷史紀錄
+
+API Endpoint：
+
+```http
+GET /api/analysis/history
+```
+
+透過 Depends(require_google_login) 確認使用者登入狀態。
+
+從 Session 中取得 Google 帳號識別碼：
+
+```python
+request.session["google_sub"]
+```
+
+執行參數化查詢：
+
+```sql
+SELECT
+    run_id,
+    file_name,
+    engineer_note,
+    result,
+    created_at
+FROM process_eer.web_analysis_history
+WHERE owner_sub = %s
+ORDER BY run_id DESC
+LIMIT 20;
+```
+
+查詢目前登入者最近保存的 20 筆分析紀錄。
+
+### 7. 分析結果儲存狀態
+
+模型推論完成後，系統嘗試將結果保存至 PostgreSQL。
+
+| 回傳欄位 | 說明 |
+|---|---|
+| history_saved | 是否成功保存分析紀錄 |
+| run_id | 成功保存後取得的識別碼 |
+
+若歷史紀錄資料庫未設定或儲存失敗，仍可回傳模型推論結果，並透過 history_saved 告知前端儲存狀態。
+
+### 8. 資料庫驗證
+
+查看資料表結構：
+
+```sql
+\d process_eer.web_analysis_history
+```
+
+查看資料表權限：
+
+```sql
+\dp process_eer.web_analysis_history
+```
+
+查看最近五筆分析紀錄：
+
+```sql
+SELECT
+    run_id,
+    file_name,
+    created_at
+FROM process_eer.web_analysis_history
+ORDER BY run_id DESC
+LIMIT 5;
+```
+
+透過網站執行分析後，再使用 PostgreSQL 查詢最新紀錄，確認資料成功保存。
+
+### 9. 後續改善方向
+
+目前 web_analysis_history 為獨立的分析紀錄資料表，由 WEB FastAPI 直接存取 PostgreSQL。
+
+後續將配合平台 EER Model，整合 Dataset、Model 與 DM Relation，使每次分析能夠對應實際使用的資料集、模型、實驗參數及結果。

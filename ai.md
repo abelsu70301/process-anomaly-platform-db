@@ -1706,6 +1706,46 @@ FastAPI 負責管理整個應用程式，APIRouter 負責管理特定功能的 A
 
 ---
 
+## W13：分析歷史紀錄與資料庫整合
+
+### 1. 分析結果的儲存方式
+
+模型推論結果包含分析筆數、判定門檻、優先排查清單及可疑因子等資料。
+
+透過 AI 協助比較一般資料欄位與 JSONB 的差異，將固定資訊使用獨立欄位保存，巢狀分析結果則使用 JSONB 儲存。
+
+使用 psycopg 提供的 Jsonb(result) 將 Python Dictionary 寫入 PostgreSQL。
+
+### 2. 資料庫連線與權限設定
+
+整合 WEB 與 DB 時，發現兩個專案的資料庫連線帳號不同，因此透過 AI 協助確認 Host、Port、Database Name 與 Username。
+
+使用以下指令檢查資料庫角色及權限：
+
+```sql
+\du
+\dt process_eer.*
+\dp process_eer.*
+```
+
+依照最小權限原則，授予 dev_user 所需的 USAGE、SELECT 與 INSERT 權限。
+
+透過網站執行分析後，再使用 PostgreSQL 查詢，確認最新分析紀錄已成功保存。
+
+### 3. 個人歷史紀錄查詢
+
+透過 AI 協助理解如何區分不同登入者的分析紀錄。
+
+新增紀錄時，將 Google 登入取得的 google_sub 保存至 owner_sub，查詢時透過後端 Session 取得使用者識別碼，再使用 WHERE 條件篩選個人紀錄。
+
+### W13 學習心得
+
+本週了解如何將網站的分析結果保存至 PostgreSQL，以及 JSONB、資料庫權限與使用者身分識別的應用。
+
+透過實際操作確認資料庫寫入及查詢結果，完成分析歷史紀錄的整合。
+
+---
+
 ## AI Coding 學習整理
 
 透過本學期的開發過程，AI 主要協助我進行以下工作：

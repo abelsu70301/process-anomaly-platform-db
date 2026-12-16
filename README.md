@@ -1,59 +1,85 @@
 # 製程異常分析與可疑因子平台 — 資料庫系統
 
-本專案為資料庫系統課程實作，使用 FastAPI、PostgreSQL、SQLAlchemy 與 Alembic，逐步建立製程異常分析平台的後端與資料庫架構。
+Process Anomaly Analysis and Suspicious Factor Ranking Platform
 
-目前已完成 FastAPI 基礎架構、CRUD API、PostgreSQL Function / View、JWT 身分驗證，以及 EER Model 與 AI4I 測試資料。
+本專案為資料庫系統（Database Systems）課程實作，
+並與 Web 程式設計課程共同開發同一套製程異常分析平台。
+
+使用 FastAPI、PostgreSQL、SQLAlchemy 與 Alembic，
+逐步建立平台的後端服務、資料庫結構及資料管理功能。
+
+本 Repository 主要負責資料庫設計、後端 API、資料查詢、
+身分驗證及分析資料管理。
 
 ---
 
 ## 專案目標
 
-本專案預計建立一套可透過瀏覽器操作的製程異常分析平台，協助工程師進行：
+本專案希望建立一套能夠協助自己進行機器學習實驗及未來論文研究的平台，
+透過統一的資料管理架構，減少重複整理資料、修改程式及保存實驗結果所需的時間。
 
-- 製程／設備資料上傳
+目前以 AI4I 2020 Predictive Maintenance Dataset
+作為主要開發與展示資料集，進行設備故障預測及可疑因子分析。
+
+預計提供以下功能：
+
+- 使用者身分驗證與會員管理
+- 製程資料集上傳及管理
 - 資料品質檢查
-- 異常預測
-- 模型評估
+- 資料集版本管理
+- 機器學習模型管理
+- 實驗參數設定
+- 模型訓練與故障預測
+- 模型效能評估及比較
 - 可疑因子排序
-- 分析結果保存
-- 工程師備註
-- 歷史分析紀錄查詢
+- 實驗結果保存及歷史紀錄查詢
 
-平台輸出的「可疑因子」主要提供工程師後續調查方向，不直接代表已確認的異常根因。
-
-目前開發與展示主要使用公開資料集，現階段以 **AI4I 2020** 作為主要專案資料情境。
+平台所提供的可疑因子排名，主要作為後續調查及研究的參考，
+不直接代表已確認的異常根本原因。
 
 ---
 
 ## 技術架構
 
-目前使用：
+| 項目 | 使用技術 |
+|---|---|
+| Programming Language | Python 3.12 |
+| Backend Framework | FastAPI |
+| ASGI Server | Uvicorn |
+| Database | PostgreSQL 16 |
+| ORM | SQLAlchemy |
+| Database Driver | psycopg |
+| Database Migration | Alembic |
+| Data Validation | Pydantic |
+| Authentication | JWT |
+| Environment Variables | python-dotenv |
+| Virtual Environment | venv |
+| Version Control | Git / GitHub |
+| Development Tool | VS Code |
 
-- Python
-- FastAPI
-- PostgreSQL
-- SQLAlchemy
-- Alembic
-- Pydantic
-- JWT
-- HTML / CSS / JavaScript
-- Git / GitHub
-
-系統基本架構：
+### 後端資料處理流程
 
 ```text
-Browser
-↓
+HTTP Request
+    ↓
 FastAPI
-├─ Web App
-└─ /api/
-   ↓
-Authentication
-   ↓
+    ↓
+Router
+    ↓
+Dependency / Authentication
+    ↓
+Schema / Data Validation
+    ↓
+Repository / Database Query
+    ↓
 SQLAlchemy / SQL
-   ↓
+    ↓
 PostgreSQL
+    ↓
+JSON Response
 ```
+
+依照不同 API 的需求，執行身分驗證、資料格式檢查及資料庫操作。
 
 ---
 
@@ -61,339 +87,20 @@ PostgreSQL
 
 ### W01：FastAPI 基礎架構
 
-完成：
-
-- FastAPI 專案建立
-- Python venv
-- Uvicorn
-- 基礎 GET / POST API
-- Swagger UI
-- Pydantic 資料驗證
-- Git / GitHub
-- `requirements.txt`
-- `.gitignore`
-
----
-
-### W02：PostgreSQL 與 SQLAlchemy
-
-完成：
-
-- PostgreSQL 開發環境
-- Python 連線 PostgreSQL
-- SQLAlchemy Engine / Session
-- ORM Model
-- Alembic Migration
-- `notes` Table
-- `users` Table
-- `notes.is_archived` 欄位
-- FastAPI 查詢 PostgreSQL 資料
-
----
-
-### W03：FastAPI Web App 與 API
-
-完成：
-
-- 建立 `run.bat`
-- FastAPI 使用 Port 7777
-- API 統一放在 `/api/`
-- FastAPI 提供 `WEB/site` 靜態前端
-- HTML / CSS / JavaScript 與 Backend 整合
-- Local IP 測試
-- Browser Cache 測試
-
----
-
-### W04：RESTful CRUD API
-
-完成 Note CRUD：
-
-```text
-POST   /api/notes/
-GET    /api/notes/
-GET    /api/notes/{note_id}
-PUT    /api/notes/{note_id}
-DELETE /api/notes/{note_id}
-```
-
-完成 User CRUD：
-
-```text
-POST   /api/users/
-GET    /api/users/
-GET    /api/users/{user_id}
-PUT    /api/users/{user_id}
-DELETE /api/users/{user_id}
-```
-
-並完成：
-
-- Router / Schema / Model 分層
-- `404 Not Found`
-- Swagger CRUD 驗證
-
----
-
-### W05：關聯式設計、Function 與 View
-
-建立：
-
-```text
-Class
-Inheritance
-Object
-CO
-```
-
-關係：
-
-```text
-Inheritance
-→ Class ↔ Class
-
-CO
-→ Class ↔ Object
-```
-
-建立 PostgreSQL Function：
-
-```text
-insertClass()
-```
-
-建立 View：
-
-```text
-vd_subclass
-vd_objectlist
-vd_object
-```
-
-建立對應 API：
-
-```text
-GET /api/subclass/pcid/{id}
-GET /api/subclass/objectlist/cid/{id}
-GET /api/subclass/object/{id}
-```
-
-目前課程測試分類：
-
-```text
-首頁
-└─ 製程異常分析平台
-   ├─ 資料管理
-   ├─ 分析設定
-   ├─ 分析結果
-   ├─ 歷史紀錄
-   └─ 系統設定
-```
-
-「資料管理」測試 Object：
-
-```text
-上傳資料集
-資料品質檢查
-版本管理
-```
-
-FastAPI 使用 `dev_user` 連線 PostgreSQL，View 僅提供所需的 `SELECT` 權限。
-
----
-
-### W06：Member、JWT 與 API 保護
-
-建立 Member 資料結構：
-
-```text
-mid
-google_sub
-email
-name
-is_active
-created_at
-last_login
-```
-
-新增：
-
-```text
-app/models/member.py
-app/repositories/member.py
-app/core/security.py
-app/core/auth.py
-app/api/auth.py
-```
-
-Member Repository 支援：
-
-```text
-第一次登入
-→ INSERT Member
-
-相同 google_sub 再次登入
-→ UPDATE Member
-```
-
-建立 JWT：
-
-```text
-member.mid
-↓
-create_access_token()
-↓
-JWT
-```
-
-JWT 目前包含：
-
-```text
-sub
-iat
-exp
-```
-
-目前登入驗證流程：
-
-```text
-Request
-↓
-access_token Cookie
-↓
-JWT Decode
-↓
-member_id
-↓
-查詢有效 Member
-↓
-Protected API
-```
-
-建立：
-
-```text
-GET /api/auth/me
-```
-
-測試結果：
-
-```text
-沒有 JWT
-→ 401 Unauthorized
-
-合法 JWT
-→ 200 OK
-```
-
-目前已加入登入驗證的 Router：
-
-```text
-/api/notes/...
-/api/subclass/...
-```
-
-Google OIDC 登入流程目前暫緩，現階段先完成本地 Member、JWT 與受保護 API 的核心流程。
-
----
-
-### W07：EER Model 與 AI4I 測試資料
-
-建立獨立 PostgreSQL Schema：
-
-```text
-process_eer
-```
-
-目前 EER Model：
-
-```text
-Object
-├─ Dataset
-├─ Model
-└─ AnalysisRun
-```
-
-`Dataset`、`Model` 與 `AnalysisRun` 使用 Shared Primary Key 繼承 `Object`。
-
-例如：
-
-```text
-object.oid = 1
-dataset.oid = 1
-```
-
-代表同一個 Dataset Entity 在父類與子類 Table 中保存不同層級的資料。
-
-Dataset 與 Model 透過 AnalysisRun 建立分析紀錄：
-
-```text
-Dataset
-   ↓
-AnalysisRun
-   ↑
-Model
-```
-
-因此：
-
-```text
-一個 Dataset
-→ 可以搭配多個 Model
-
-一個 Model
-→ 可以搭配多個 Dataset
-```
-
-兩者可透過多筆 AnalysisRun 形成多對多關係。
-
-目前測試資料：
-
-```text
-Dataset
-→ AI4I 2020
-
-Source
-→ UCI Machine Learning Repository
-
-Model
-→ AI4I Failure Predictor
-
-Algorithm
-→ Logistic Regression
-
-Threshold
-→ 0.5000
-
-Status
-→ completed
-```
-
-建立：
-
-```text
-psql/process_eer.sql
-psql/process_vdata.sql
-```
-
-用途：
-
-```text
-process_eer.sql
-→ 建立 process_eer Schema
-→ 建立 Object / Dataset / Model / AnalysisRun
-
-process_vdata.sql
-→ 建立 AI4I Dataset / Model / AnalysisRun 測試資料
-```
-
-`process_vdata.sql` 使用 `WHERE NOT EXISTS`，可重複執行而不重複新增相同測試資料。
-
----
-
-## 目前 API
-
-### System
+建立 Python 後端開發環境及 FastAPI 專案。
+
+完成項目：
+
+- 建立 Python Virtual Environment。
+- 安裝 FastAPI 與 Uvicorn。
+- 建立基本 GET / POST API。
+- 使用 Swagger UI 測試 API。
+- 使用 Pydantic 定義資料格式。
+- 建立 requirements.txt。
+- 設定 .gitignore。
+- 建立 GitHub Repository。
+
+基礎 API：
 
 ```text
 GET  /api/health
@@ -401,487 +108,305 @@ GET  /api/version
 POST /api/items
 ```
 
-### Notes
-
-```text
-POST   /api/notes/
-GET    /api/notes/
-GET    /api/notes/{note_id}
-PUT    /api/notes/{note_id}
-DELETE /api/notes/{note_id}
-```
-
-目前 Notes Router 需要 JWT 驗證。
-
-### Users
-
-```text
-POST   /api/users/
-GET    /api/users/
-GET    /api/users/{user_id}
-PUT    /api/users/{user_id}
-DELETE /api/users/{user_id}
-```
-
-### Subclass / Object
-
-```text
-GET /api/subclass/pcid/{id}
-GET /api/subclass/objectlist/cid/{id}
-GET /api/subclass/object/{id}
-```
-
-用途：
-
-```text
-/api/subclass/pcid/{id}
-→ 依 parent class id 查詢 child class
-
-/api/subclass/objectlist/cid/{id}
-→ 依 class id 查詢該分類下的 Object
-
-/api/subclass/object/{id}
-→ 依 object id 查詢單一 Object
-```
-
-目前 Subclass Router 需要 JWT 驗證。
-
-### Auth
-
-```text
-GET /api/auth/me
-```
-
-用途：
-
-```text
-access_token Cookie
-↓
-JWT 驗證
-↓
-Member ID
-↓
-查詢 Member
-↓
-回傳目前登入者
-```
-
 ---
 
-## 目前專案結構
+### W02：PostgreSQL 與 SQLAlchemy
 
-```text
-DB/
-├─ api/
-│  ├─ app/
-│  │  ├─ api/
-│  │  │  ├─ auth.py
-│  │  │  ├─ notes.py
-│  │  │  ├─ subclass.py
-│  │  │  └─ users.py
-│  │  ├─ core/
-│  │  │  ├─ auth.py
-│  │  │  ├─ database.py
-│  │  │  ├─ db_test.py
-│  │  │  └─ security.py
-│  │  ├─ models/
-│  │  │  ├─ member.py
-│  │  │  ├─ note.py
-│  │  │  └─ user.py
-│  │  ├─ repositories/
-│  │  │  ├─ __init__.py
-│  │  │  └─ member.py
-│  │  ├─ schemas/
-│  │  │  ├─ note.py
-│  │  │  └─ user.py
-│  │  └─ main.py
-│  ├─ alembic/
-│  ├─ requirements.txt
-│  └─ run.bat
-├─ psql/
-│  ├─ academic.sql
-│  ├─ process_eer.sql
-│  └─ process_vdata.sql
-├─ psql.md
-├─ ai.md
-└─ README.md
-```
+建立 PostgreSQL 資料庫環境，並透過 Python 操作資料庫。
 
----
+完成項目：
 
-## 程式分層
+- 建立 fastapi_dev 資料庫。
+- 建立資料庫使用者 dev_user。
+- 使用 psycopg 連接 PostgreSQL。
+- 建立 SQLAlchemy Engine。
+- 建立 SessionLocal。
+- 建立 ORM Model。
+- 初始化 Alembic。
+- 執行 Database Migration。
 
-### Router
+建立資料表：
 
-```text
-api/app/api/
-```
-
-負責：
-
-- API Path
-- HTTP Method
-- Request 處理
-- Response 回傳
-
-### Schema
-
-```text
-api/app/schemas/
-```
-
-負責：
-
-- API 輸入資料格式
-- API 輸出資料格式
-- Pydantic 資料驗證
-
-### Model
-
-```text
-api/app/models/
-```
-
-負責：
-
-- SQLAlchemy ORM
-- Python Object 與 PostgreSQL Table 對應
-
-### Repository
-
-```text
-api/app/repositories/
-```
-
-負責：
-
-- 集中處理資料查詢
-- INSERT / UPDATE
-- 資料存取邏輯
-
-### Core
-
-```text
-api/app/core/
-```
-
-目前包含：
-
-```text
-database.py
-→ PostgreSQL Engine / Session
-
-security.py
-→ JWT 建立與驗證
-
-auth.py
-→ Current Member 驗證
-```
-
----
-
-## 主要檔案
-
-| 路徑 | 用途 |
+| Table | 用途 |
 |---|---|
-| `api/app/api/` | FastAPI Router |
-| `api/app/api/auth.py` | Current Member API |
-| `api/app/models/` | SQLAlchemy ORM Model |
-| `api/app/models/member.py` | Member ORM Model |
-| `api/app/schemas/` | Pydantic Schema |
-| `api/app/repositories/` | Repository Layer |
-| `api/app/repositories/member.py` | Member 查詢、新增與更新 |
-| `api/app/core/database.py` | PostgreSQL Connection / Session |
-| `api/app/core/security.py` | JWT 建立與驗證 |
-| `api/app/core/auth.py` | Current Member Authentication |
-| `api/alembic/` | Database Migration |
-| `api/requirements.txt` | Python 套件 |
-| `psql/academic.sql` | W05 Class / Inheritance / Object / CO / Function / View |
-| `psql/process_eer.sql` | W07 EER Schema 與 Table |
-| `psql/process_vdata.sql` | AI4I 測試資料 |
-| `psql.md` | 資料庫系統課程學習與實作紀錄 |
-| `ai.md` | AI 協助與 Debug 紀錄 |
+| notes | 筆記資料 |
+| users | 使用者 CRUD 練習 |
+
+透過 Alembic 新增 notes.is_archived 欄位，
+練習資料庫結構的版本管理及更新。
 
 ---
 
-## 本機啟動
+### W03：FastAPI Web App 與 API
 
-以下指令適用於 Windows PowerShell。
+練習使用 FastAPI 同時提供靜態網頁及後端 API。
 
-進入 API 資料夾：
+完成項目：
 
-```powershell
-cd api
-```
+- 建立 run.bat 啟動檔案。
+- 使用 Uvicorn 啟動 FastAPI。
+- 使用 StaticFiles 掛載 WEB/site。
+- 統一 API 路徑前綴 /api。
+- 整合 HTML、CSS、JavaScript。
+- 測試本機網路連線。
+- 測試瀏覽器快取行為。
 
-首次建立環境：
-
-```powershell
-python -m venv venv
-.\venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-啟動 FastAPI：
-
-```powershell
-.\run.bat
-```
-
-或：
-
-```powershell
-.\venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 7777 --reload
-```
-
-啟動後：
-
-```text
-首頁：
-http://127.0.0.1:7777/
-
-Swagger：
-http://127.0.0.1:7777/api/docs
-```
-
-使用資料庫功能前需先啟動 PostgreSQL，並在本機設定：
-
-```text
-api/.env
-```
-
-`.env` 不納入 Git。
+此階段依照課程設定使用 Port 7777，
+後續配合 WEB 與 DB 分開啟動的需求調整連接埠。
 
 ---
 
-## 與正式學期專題的關係
+### W04：RESTful CRUD API
 
-目前部分內容仍屬於資料庫課程概念練習，例如：
+透過 Notes 與 Users 練習 RESTful API，
+了解 HTTP Method 與資料庫操作之間的關係。
 
-```text
-Note
-User
-Class
-Inheritance
-CO
-```
+| HTTP Method | CRUD | 功能 |
+|---|---|---|
+| POST | Create | 新增資料 |
+| GET | Read | 查詢資料 |
+| PUT | Update | 修改資料 |
+| DELETE | Delete | 刪除資料 |
 
-主要用於學習：
+完成項目：
 
-```text
-CRUD
-↓
-Relational Database
-↓
-Function
-↓
-View
-↓
-Authentication
-↓
-EER
-```
-
-正式專題為：
-
-**製程異常分析與可疑因子輔助平台**
-
-目前預計流程：
-
-```text
-CSV 上傳
-↓
-資料品質檢查
-↓
-模型推論
-↓
-異常預測
-↓
-可疑因子排序
-↓
-分析結果保存
-↓
-工程師備註
-↓
-歷史紀錄
-```
-
-目前主要使用 **AI4I 2020** 作為開發與展示資料。
-
-W07 開始建立較接近正式專題的核心 Entity：
-
-```text
-Dataset
-Model
-AnalysisRun
-```
-
-但目前仍屬於課程階段的 EER Model，後續會依完整需求、資料生命週期與實際使用情境持續調整。
+- Notes CRUD API。
+- Users CRUD API。
+- Router、Schema、Model 分層。
+- Pydantic 資料驗證。
+- HTTPException 錯誤處理。
+- Swagger UI 操作測試。
+- 查無資料時回傳 404 Not Found。
 
 ---
 
-## 版本管理
+### W05：關聯式資料庫設計、Function 與 View
 
-以下內容不納入 Git：
+建立 Class、Object 及其關聯資料表，
+作為後續平台分類管理與物件重複使用的基礎。
 
-```text
-.env
-venv
-Secret Key
-Token
-Password
-Python Cache
-```
+#### 資料表設計
 
-課程實作與學習紀錄：
+| Table | 說明 |
+|---|---|
+| class | 分類目錄 |
+| inheritance | 分類目錄之間的上下層關係 |
+| object | 實際資料物件 |
+| co | Class 與 Object 的關聯 |
 
-```text
-psql.md
-```
+#### 主要識別碼
 
-AI 協助、實際修改與問題排查紀錄：
+| 欄位 | 英文名稱 | 說明 |
+|---|---|---|
+| CID | Class ID | 分類目錄識別碼 |
+| OID | Object ID | 物件識別碼 |
+| PCID | Parent Class ID | 父目錄識別碼 |
+| CCID | Child Class ID | 子目錄識別碼 |
 
-```text
-ai.md
-```
-
-## Current Progress
-
-目前已完成 Database 課程 W01～W08 的主要練習與 API 整合。
-
-### Database
-
-目前使用：
-
-- PostgreSQL
-- FastAPI
-- SQLAlchemy
-- Alembic
-
-已完成：
-
-- Notes / Users 基礎資料表
-- Class / Inheritance / Object 關聯結構
-- Database Views
-- Subclass / Object List / Object Detail API
-
-### Authentication
-
-目前已完成基礎 Authentication 架構：
-
-- `member` Table
-- JWT Access Token
-- Cookie 驗證
-- `get_current_member`
-- Protected API Router
-- `/api/auth/me`
-
-Google OIDC 正式登入目前暫未實作。
-
-### EER Practice
-
-新增：
+#### 資料關係
 
 ```text
-process_eer
+Class ←→ Inheritance ←→ Class
+
+Class ←→ CO ←→ Object
 ```
 
-Schema，作為 EER 練習模型。
+Inheritance 負責管理分類目錄的上下層關係。
 
-目前結構：
+CO 負責記錄物件所屬的分類目錄，
+使同一個 Object 可以被不同的 Class 重複使用。
+
+#### PostgreSQL Function
+
+```sql
+insertClass()
+```
+
+透過 Function 簡化新增分類目錄及建立關聯的操作。
+
+#### PostgreSQL View
+
+| View | 用途 |
+|---|---|
+| vd_subclass | 查詢下層分類 |
+| vd_objectlist | 查詢分類中的物件清單 |
+| vd_object | 查詢單一物件的詳細資料 |
+
+---
+
+### W06：Member、JWT 與 API 身分驗證
+
+建立會員資料表及後端身分驗證機制，
+練習使用 JWT 保護需要會員身分的 API。
+
+#### Member Table
+
+| Column | 說明 |
+|---|---|
+| mid | 會員識別碼 |
+| google_sub | Google 帳號唯一識別碼 |
+| email | 電子郵件 |
+| name | 使用者名稱 |
+| is_active | 帳號啟用狀態 |
+| created_at | 帳號建立時間 |
+| last_login | 最後登入時間 |
+
+其中 google_sub 設定 UNIQUE Constraint，
+避免相同 Google 身分重複建立會員。
+
+#### 身分驗證流程
+
+```text
+HTTP Request
+    ↓
+access_token Cookie
+    ↓
+JWT Decode
+    ↓
+取得 Member ID
+    ↓
+查詢 Member
+    ↓
+確認 is_active
+    ↓
+執行受保護的 API
+```
+
+完成項目：
+
+- 建立 Member ORM Model。
+- 建立會員新增與更新函式。
+- 建立 JWT Access Token 函式。
+- 驗證 JWT 有效性。
+- 使用 FastAPI Depends 驗證會員身分。
+- 保護 Notes 與 Subclass API。
+- 未通過驗證時回傳 401 Unauthorized。
+
+此階段的 JWT 驗證屬於 DB 後端的身分驗證練習，
+與 WEB 的 Google 登入整合另於後續階段處理。
+
+---
+
+### W07：EER Model 與 AI4I 測試資料
+
+根據製程異常分析平台的需求，
+設計 Enhanced Entity-Relationship Model（EER Model）。
+
+建立 process_eer Schema，
+將專題資料與原有課程練習資料分開管理。
+
+#### EER 資料表
+
+| Table | 用途 |
+|---|---|
+| object | 共用物件父類別 |
+| dataset | 資料集 |
+| model | 機器學習模型 |
+| analysis_run | 分析執行紀錄 |
+
+#### Object 與子類別
 
 ```text
 Object
-├─ Dataset
-├─ Model
-└─ AnalysisRun
+├── Dataset
+├── Model
+└── AnalysisRun
 ```
 
-目前測試資料使用 AI4I 2020。
+建立 Object 時由資料庫產生 OID，
+各子類別沿用相同的 OID 作為 Primary Key，
+並透過 Foreign Key 連接 Object。
+
+#### Dataset
+
+記錄：
+
+- Dataset Name
+- Source
+- Version
+- Description
+
+#### Model
+
+記錄：
+
+- Model Name
+- Algorithm
+- Version
+- Description
+
+#### Analysis Run
+
+記錄：
+
+- Dataset OID
+- Model OID
+- Threshold
+- Run Time
+- Status
+
+透過 Analysis Run 連接 Dataset 與 Model，
+作為未來保存多次分析及不同實驗設定的基礎。
+
+#### AI4I 測試資料
+
+使用 AI 協助產生 SQL 測試資料，
+建立 AI4I 2020 資料集、Logistic Regression 模型及分析紀錄範例。
+
+相關檔案：
 
 ```text
-Dataset
-→ AI4I 2020
-
-Model
-→ AI4I Failure Predictor
-→ Logistic Regression
-
-AnalysisRun
-→ Dataset + Model + Threshold
+psql/process_eer.sql
+psql/process_vdata.sql
 ```
 
-### Schema
+此階段主要驗證資料表結構與資料關聯，
+測試紀錄不代表實際模型訓練結果。
 
-目前 `fastapi_dev` 主要包含：
+---
+
+### W08：Schema 與 Reuse Data Views
+
+透過 PostgreSQL Schema 管理不同用途的資料表，
+並使用 View 與 Repository 提高資料查詢程式的重複使用性。
+
+#### Schema 分類
 
 ```text
 fastapi_dev
-├─ public
-└─ process_eer
+├── public
+│   ├── class
+│   ├── inheritance
+│   ├── object
+│   ├── co
+│   ├── member
+│   ├── notes
+│   └── users
+│
+└── process_eer
+    ├── object
+    ├── dataset
+    ├── model
+    └── analysis_run
 ```
 
-其中：
+目前 public.object 與 process_eer.object 為不同的資料表，
+其 OID 分別管理，後續需配合正式平台架構進一步整合。
 
-- `public`：主要應用程式資料表、Views 與 API 資料來源。
-- `process_eer`：EER 練習模型。
+#### Reuse Data Views
 
-已練習：
+使用既有 View：
 
-- Schema namespace
-- 同名 Table 隔離
-- `search_path`
-- `schema.table` 明確指定資料來源
+- vd_subclass
+- vd_objectlist
+- vd_object
 
-例如目前同時存在：
+在 vd_subclass 中加入 n 欄位，
+用來表示每個 Child Class 直接關聯的 Object 數量。
 
-```text
-public.object
-process_eer.object
-```
+#### Repository Reuse
 
-但兩者用途不同。
-
-### Reuse Data Views
-
-`public.vd_subclass` 已加入：
-
-```text
-n
-```
-
-欄位，用來表示每個 Child Class 直接關聯的 Object 數量。
-
-目前分類：
-
-```text
-首頁
-└─ 製程異常分析平台
-   ├─ 資料管理
-   ├─ 分析設定
-   ├─ 分析結果
-   ├─ 歷史紀錄
-   └─ 系統設定
-```
-
-其中「資料管理」目前包含：
-
-```text
-上傳資料集
-資料品質檢查
-版本管理
-```
-
-### Repository Reuse
-
-新增：
-
-```text
-app/repositories/subclass.py
-```
-
-將 subclass / object 相關 SQL 查詢集中管理。
-
-目前共用函式：
+將重複使用的資料查詢操作整理至 Repository。
 
 ```python
 get_subclasses_by_pcid()
@@ -889,125 +414,464 @@ get_objects_by_cid()
 get_object_by_oid()
 ```
 
-目前架構：
+讓不同 Router 可以重複使用相同的資料查詢函式，
+減少重複撰寫 SQL 的情況。
 
-```text
-API Route
-↓
-Repository Function
-↓
-Database View
-↓
-PostgreSQL
+---
+
+### W09：進階查詢、分頁、篩選與搜尋
+
+針對 Object List API 加入 Pagination、
+Filtering 及 Search 功能。
+
+#### Query Parameters
+
+| Parameter | 用途 |
+|---|---|
+| page | 指定頁數 |
+| page_size | 每頁資料筆數 |
+| class_name | 依分類名稱篩選 |
+| search | 依物件名稱搜尋 |
+
+#### Pagination
+
+使用 LIMIT 與 OFFSET 控制查詢範圍。
+
+```sql
+SELECT *
+FROM public.vd_objectlist
+WHERE cid = 2
+ORDER BY oid
+LIMIT 10
+OFFSET 0;
 ```
 
-這樣可以減少 API Route 中重複撰寫 SQL。
-
-### Current APIs
-
-目前主要 API：
-
-```text
-GET /api/root
-GET /api/subclass/pcid/{id}
-GET /api/subclass/objectlist/cid/{id}
-GET /api/subclass/object/{id}
-GET /api/auth/me
-```
-
-其中：
-
-```text
-/api/root
-/api/subclass/pcid/{id}
-```
-
-皆共用：
+OFFSET 計算方式：
 
 ```python
-get_subclasses_by_pcid()
+offset = (page - 1) * page_size
 ```
 
-完成 W08 Reuse 的練習。
-
-### Project Direction
-
-本專案目前以：
+#### API 查詢範例
 
 ```text
-製程異常分析與可疑因子輔助平台
+GET /api/subclass/objectlist/cid/2?page=1&page_size=10
 ```
 
-為主要應用方向。
-
-預計系統流程：
-
-```text
-製程資料上傳
-↓
-資料品質檢查
-↓
-資料前處理
-↓
-異常分類 / 模型分析
-↓
-Precision / Recall / F1
-↓
-可疑因子排序
-↓
-分析結果保存
-↓
-歷史紀錄與工程師備註
-```
-
-目前 Database 課程仍以資料庫設計、EER、View、Authentication 與 API Reuse 為主要練習內容，後續再逐步整合至完整平台資料模型。
-
-### Advanced Query
-
-目前 `/api/subclass/objectlist/cid/{id}` 已支援進階查詢參數：
-
-```text
-page
-page_size
-class_name
-search
-```
-
-已完成：
-
-- Pagination：使用 `LIMIT` / `OFFSET` 進行分頁。
-- Query Validation：限制 `page >= 1`、`page_size` 為 1～100。
-- Filter：可依 `class_name` 進行精確篩選。
-- Search：使用 PostgreSQL `ILIKE` 進行 `object_title` 關鍵字搜尋。
-
-例如：
-
-```text
-GET /api/subclass/objectlist/cid/2?page=1&page_size=10&class_name=資料管理&search=資料
-```
-
-目前資料查詢流程：
+#### 資料查詢流程
 
 ```text
 API Query Parameters
-↓
-Repository Function
-↓
-Database View
-↓
-PostgreSQL
-↓
+    ↓
+Repository
+    ↓
+PostgreSQL View
+    ↓
+LIMIT / OFFSET / WHERE
+    ↓
 JSON Response
 ```
 
-### Error Handling and API Logging
+目前課程 API 預設每頁回傳 2 筆資料，
+可透過 page_size 指定每頁所需筆數，
+後續可應用於平台的資料集及分析紀錄瀏覽。
 
-目前 FastAPI 已完成基本錯誤處理與 API Logging：
+---
 
-- 統一處理 401、404、422、500 錯誤格式。
-- Middleware 產生 `request_id`，並記錄 path、status code、duration。
-- 使用 `api_session` Cookie 追蹤 Session。
-- PostgreSQL 使用 `api_sessions` 與 `api_logs` 儲存操作紀錄。
-- Session 可對應登入會員 `mid`，並與多筆 API Log 建立 1:N 關係。
-- 使用 `BackgroundTasks` 搭配 async psycopg 寫入 Log。
-- 可查詢錯誤紀錄、錯誤次數與 API 平均執行時間。
+### W10：錯誤處理、Logging 與 Middleware
+
+建立統一的 API 錯誤處理方式及操作紀錄，
+方便追蹤使用者請求與後端執行狀態。
+
+#### HTTP Error Handling
+
+| Status Code | 說明 |
+|---|---|
+| 401 | Unauthorized，未通過身分驗證 |
+| 404 | Not Found，找不到指定資料 |
+| 422 | Validation Error，資料格式錯誤 |
+| 500 | Internal Server Error，伺服器內部錯誤 |
+
+#### Middleware
+
+透過 Middleware 統一處理：
+
+- Request ID
+- Session ID
+- HTTP Method
+- Request Path
+- Status Code
+- Response Time
+
+#### API Logging
+
+建立以下資料表：
+
+| Table | 用途 |
+|---|---|
+| api_sessions | 記錄瀏覽器工作階段 |
+| api_logs | 記錄 API 請求及執行結果 |
+
+資料關係：
+
+```text
+Member
+    ↓
+API Session
+    ↓
+API Logs
+```
+
+一個 Session 可以包含多筆 API Log，
+形成 1:N 關係。
+
+使用 BackgroundTasks 搭配 async psycopg，
+於 Response 後執行 Log 寫入作業。
+
+透過 SQL 可進一步查詢：
+
+- API 執行次數。
+- API 錯誤次數。
+- HTTP Status Code。
+- 平均執行時間。
+- 特定 Request ID 的操作紀錄。
+
+---
+
+### W11：專案本機執行環境與部署準備
+
+整理專案目前使用的本機開發環境、
+Python 套件管理及後端啟動方式。
+
+目前專案採用 Windows 11 本機環境，
+搭配 Python venv、Uvicorn 及 PostgreSQL 執行。
+
+完成項目：
+
+- 使用 Python venv 管理專案套件。
+- 使用 requirements.txt 記錄套件版本。
+- 使用 run.bat 簡化後端啟動流程。
+- 使用 python-dotenv 管理環境變數。
+- 確認 PostgreSQL 資料庫連線。
+- 確認應用程式帳號及資料庫權限。
+- 排除 PowerShell 虛擬環境啟動問題。
+- 使用 .gitignore 排除敏感設定及虛擬環境。
+
+透過 run.bat 指定虛擬環境中的 Python 執行 Uvicorn，
+不需要每次手動啟用虛擬環境。
+
+---
+
+## 專案檔案結構
+
+```text
+DB/
+├── api/
+│   ├── alembic/
+│   │   ├── versions/
+│   │   └── env.py
+│   │
+│   ├── app/
+│   │   ├── api/
+│   │   │   ├── auth.py
+│   │   │   ├── notes.py
+│   │   │   ├── root.py
+│   │   │   ├── subclass.py
+│   │   │   └── users.py
+│   │   │
+│   │   ├── core/
+│   │   │   ├── auth.py
+│   │   │   ├── database.py
+│   │   │   ├── db_test.py
+│   │   │   └── security.py
+│   │   │
+│   │   ├── models/
+│   │   │   ├── member.py
+│   │   │   ├── note.py
+│   │   │   └── user.py
+│   │   │
+│   │   ├── repositories/
+│   │   │   ├── member.py
+│   │   │   └── subclass.py
+│   │   │
+│   │   ├── schemas/
+│   │   │   ├── note.py
+│   │   │   └── user.py
+│   │   │
+│   │   ├── logging_db.py
+│   │   └── main.py
+│   │
+│   ├── alembic.ini
+│   ├── requirements.txt
+│   └── run.bat
+│
+├── psql/
+│   ├── academic.sql
+│   ├── process_eer.sql
+│   └── process_vdata.sql
+│
+├── .gitignore
+├── README.md
+├── psql.md
+└── ai.md
+```
+
+以上列出 W01～W11 的主要實作檔案，
+省略部分初始化檔案、虛擬環境及快取檔案。
+
+---
+
+## 後端程式分層
+
+| 目錄或檔案 | 負責內容 |
+|---|---|
+| main.py | 建立 FastAPI、註冊 Router、Middleware 及錯誤處理 |
+| api/ | 接收 HTTP Request、定義 API 路徑及回傳 Response |
+| models/ | 定義 SQLAlchemy ORM Model |
+| schemas/ | 定義 Pydantic Request 與 Response 格式 |
+| repositories/ | 執行資料查詢及資料庫操作 |
+| core/database.py | 建立資料庫連線及管理 Session |
+| core/auth.py | 驗證目前會員身分 |
+| core/security.py | 建立及驗證 JWT |
+| logging_db.py | 處理 API Session 與 Log 寫入 |
+| alembic/ | 管理資料庫結構版本 |
+| psql/ | 保存 PostgreSQL SQL Script |
+
+### API 執行流程範例
+
+以查詢分類下的物件清單為例：
+
+```text
+GET /api/subclass/objectlist/cid/2
+    ↓
+main.py
+    ↓
+api/subclass.py
+    ↓
+core/auth.py
+    ↓
+repositories/subclass.py
+    ↓
+public.vd_objectlist
+    ↓
+PostgreSQL
+    ↓
+JSON Response
+```
+
+透過程式分層，將 API 路徑、資料驗證、
+身分驗證與資料庫查詢分開管理，
+方便後續維護及重複使用。
+
+---
+
+## API Overview
+
+### System API
+
+| Method | Endpoint | 功能 |
+|---|---|---|
+| GET | `/api/health` | 確認 API 運作狀態 |
+| GET | `/api/version` | 查詢版本 |
+| POST | `/api/items` | 練習 POST 與資料驗證 |
+
+### Root API
+
+| Method | Endpoint | 功能 |
+|---|---|---|
+| GET | `/api/root` | 查詢根目錄的下層分類 |
+
+### Authentication API
+
+| Method | Endpoint | 功能 |
+|---|---|---|
+| GET | `/api/auth/me` | 查詢目前登入會員 |
+
+### Class / Object API
+
+| Method | Endpoint | 功能 |
+|---|---|---|
+| GET | `/api/subclass/pcid/{id}` | 查詢下層分類 |
+| GET | `/api/subclass/objectlist/cid/{id}` | 查詢物件清單 |
+| GET | `/api/subclass/object/{id}` | 查詢物件詳細資料 |
+
+### Notes API
+
+| Method | Endpoint | 功能 |
+|---|---|---|
+| POST | `/api/notes/` | 新增筆記 |
+| GET | `/api/notes/` | 查詢全部筆記 |
+| GET | `/api/notes/{note_id}` | 查詢單筆筆記 |
+| PUT | `/api/notes/{note_id}` | 修改筆記 |
+| DELETE | `/api/notes/{note_id}` | 刪除筆記 |
+
+### Users API
+
+| Method | Endpoint | 功能 |
+|---|---|---|
+| POST | `/api/users/` | 新增使用者 |
+| GET | `/api/users/` | 查詢全部使用者 |
+| GET | `/api/users/{user_id}` | 查詢單一使用者 |
+| PUT | `/api/users/{user_id}` | 修改使用者 |
+| DELETE | `/api/users/{user_id}` | 刪除使用者 |
+
+Notes、Subclass 及 DB 的 Current Member API
+需要通過 JWT 身分驗證。
+
+---
+
+## 資料庫 SQL 檔案
+
+| 檔案 | 用途 |
+|---|---|
+| `psql/academic.sql` | Class、Inheritance、Object、CO、Member、Function 與 View |
+| `psql/process_eer.sql` | 建立 process_eer Schema 及 EER 資料表 |
+| `psql/process_vdata.sql` | 建立 AI4I 資料集、模型及分析測試紀錄 |
+
+---
+
+## 本機執行方式
+
+### 1. 專案目錄配置
+
+WEB 與 DB 使用不同的 GitHub Repository，
+但本機需放置於相同的父目錄下。
+
+```text
+Process_Anomaly_Platform/
+├── WEB/
+│   └── site/
+└── DB/
+    └── api/
+```
+
+DB 的 main.py 會使用相對於程式檔案的位置，
+尋找 WEB/site 靜態網頁資料夾。
+
+### 2. 進入 API 資料夾
+
+從 DB Repository 根目錄執行：
+
+```powershell
+cd api
+```
+
+### 3. 建立 Python 虛擬環境
+
+首次執行：
+
+```powershell
+python -m venv venv
+```
+
+### 4. 安裝 Python 套件
+
+```powershell
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+### 5. 設定環境變數
+
+在 DB/api/ 建立 .env，設定以下環境變數。
+
+| 環境變數 | 用途 |
+|---|---|
+| DATABASE_URL | PostgreSQL 資料庫連線資訊 |
+| JWT_SECRET_KEY | JWT 簽章及驗證金鑰 |
+| ACCESS_TOKEN_EXPIRE_SECONDS | JWT 有效時間 |
+
+實際帳號、密碼及金鑰不公開於 Repository。
+
+### 6. 確認 PostgreSQL 資料庫
+
+確認 PostgreSQL 服務已啟動，並建立對應資料庫及應用程式帳號。
+
+| 項目 | 設定 |
+|---|---|
+| Database | fastapi_dev |
+| Database Port | 5432 |
+| Application User | dev_user |
+| Database Administrator | postgres |
+
+透過 Alembic 管理課程 ORM 資料表的結構變更。
+
+```powershell
+.\venv\Scripts\python.exe -m alembic upgrade head
+```
+
+Class、Object、EER 等另外透過 SQL Script 建立的資料表，
+需依照實際需求完成初始化及授權。
+
+### 7. 啟動 FastAPI
+
+```powershell
+.\run.bat
+```
+
+當終端機出現以下訊息，代表 FastAPI 已完成啟動。
+
+```text
+Application startup complete.
+```
+
+實際連接埠依照 run.bat 設定。
+
+### 8. API 測試
+
+可透過以下路徑進行測試。
+
+```text
+/api/health
+/api/version
+/api/docs
+```
+
+其中 /api/health 用來確認 API 是否正常回應，
+資料庫連線則需另外透過實際資料查詢進行驗證。
+
+---
+
+## 資料庫權限管理
+
+本專案採用最小權限原則（Principle of Least Privilege）。
+
+| Role | 用途 |
+|---|---|
+| postgres | 資料庫管理、建立資料表及權限設定 |
+| dev_user | 應用程式所需的資料庫操作 |
+
+依照各項功能需求授予適當的資料表及 Schema 權限，
+避免一般應用程式使用資料庫管理者帳號執行日常操作。
+
+---
+
+## 版本管理
+
+使用 Git 與 GitHub 管理專案程式及開發紀錄。
+
+透過 .gitignore 排除：
+
+```gitignore
+venv/
+__pycache__/
+.env
+```
+
+主要版本管理內容包含：
+
+- Python 程式
+- PostgreSQL SQL Script
+- Alembic Migration
+- requirements.txt
+- Markdown 學習紀錄
+- 專案設定及啟動檔案
+
+---
+
+## 課程文件
+
+| 文件 | 說明 |
+|---|---|
+| [README.md](README.md) | 專案介紹、技術架構、開發進度及執行方式 |
+| [psql.md](psql.md) | 資料庫課程學習內容、SQL 操作及實作紀錄 |
+| [ai.md](ai.md) | AI Coding 協助過程、問題分析、除錯及學習心得 |

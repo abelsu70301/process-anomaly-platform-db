@@ -1,319 +1,637 @@
 # 製程異常分析與可疑因子平台｜資料庫系統實作紀錄
 
-> 課程：資料庫系統  
-> 專案：製程異常分析與可疑因子平台  
-> 本文件記錄資料庫系統課程之學習、實作、驗收與專案應用。
-
----
-
 ## 專案說明
 
-本專案建立可透過瀏覽器操作的製程異常分析平台，協助工程師查看製程／設備資料、異常預測結果與優先注意的可疑因子。
+本文件記錄資料庫系統課程的學習內容、程式實作、
+PostgreSQL 操作方式及各階段的驗證方法。
 
-資料庫系統課程主要負責：
+本學期使用 FastAPI、PostgreSQL、SQLAlchemy 與 Alembic，
+逐步建立製程異常分析與可疑因子平台的後端及資料庫架構。
 
-- PostgreSQL 資料庫
-- 資料表與關聯設計
-- FastAPI 後端 API
-- 資料驗證與 CRUD
-- View 與跨表查詢
-- 身分驗證
-- EER Model
-- 分析結果保存
-- 歷史資料查詢
+目前以 AI4I 2020 Predictive Maintenance Dataset
+作為主要專案資料來源。
 
-Web 程式設計課則主要負責：
-
-- Web UI
-- HTML／CSS／JavaScript
-- 使用者操作流程
-- 表單與前端互動
-- 前端呼叫後端 API
-
-目前開發與展示皆使用公開或模擬資料，不使用真實公司資料、個資或其他敏感資訊。
-
-平台輸出的「可疑因子」只提供工程師後續調查方向，不直接代表已確認的異常根因。
+後續希望將平台發展為自己的機器學習實驗工具，
+能夠管理不同的資料集、模型、參數設定及實驗結果，
+作為未來論文研究的基礎。
 
 ---
 
-# W01：FastAPI 專案架構與基礎 API
+## W01：FastAPI 專案架構與基礎 API
 
-## 學習目標
+### 1. 學習目標
 
-1. 建立 Python FastAPI 專案。
-2. 理解 FastAPI、Browser 與 API 的基本關係。
-3. 使用 Swagger UI 測試 API。
-4. 使用 Python venv 管理專案環境。
-5. 使用 Git 與 GitHub 管理版本。
-
-## 基本架構
-
-```text
-Browser
-↓
-FastAPI
-↓
-HTTP Response
-```
-
-建立的基本 API：
-
-```text
-GET  /api/health
-GET  /api/version
-POST /api/items
-```
-
-## 本週實作
-
-- 建立 Python venv。
-- 安裝 FastAPI 與 Uvicorn。
-- 建立 `app/main.py`。
-- 建立基本 GET / POST API。
-- 使用 Pydantic 驗證資料。
+- 建立 Python 後端開發環境。
+- 了解 Client 與 Server 的關係。
+- 建立 FastAPI 應用程式。
+- 練習 GET、POST 與 JSON 資料傳遞。
 - 使用 Swagger UI 測試 API。
-- 建立 `requirements.txt`。
-- 建立 `.gitignore`。
-- 建立 Git repository。
+- 使用 Git 管理專案版本。
 
-## 驗收
+### 2. 建立虛擬環境
 
-- [x] Python venv 可正常使用
-- [x] FastAPI 可正常啟動
-- [x] Swagger UI 可正常開啟
-- [x] `/api/health` 可正常回應
-- [x] `/api/version` 可正常回應
-- [x] POST API 可接收資料
-- [x] Git repository 已建立
+```powershell
+python -m venv venv
+```
 
-## 心得
+venv 可以為專案建立獨立的 Python 執行環境，
+避免不同專案之間發生套件版本衝突。
 
-FastAPI 可以依 URL 與 HTTP Method 找到對應的 Python Function：
+安裝 FastAPI 與 Uvicorn：
+
+```powershell
+pip install fastapi uvicorn
+```
+
+記錄套件版本：
+
+```powershell
+pip freeze > requirements.txt
+```
+
+重新安裝專案套件：
+
+```powershell
+pip install -r requirements.txt
+```
+
+### 3. 建立 FastAPI
+
+```python
+from fastapi import FastAPI
+
+app = FastAPI()
+```
+
+FastAPI 負責處理 HTTP Request、API 路徑、
+資料驗證及 Response。
+
+Uvicorn 則是執行 FastAPI 的 ASGI Server。
+
+### 4. GET API
+
+```python
+@app.get("/api/health")
+def health_check():
+    return {"status": "ok"}
+```
+
+當 Client 向 `/api/health` 發出 GET Request，
+FastAPI 會呼叫 health_check()，
+並將 Python dictionary 轉換成 JSON。
+
+回傳結果：
+
+```json
+{
+    "status": "ok"
+}
+```
+
+### 5. POST API 與 Pydantic
+
+```python
+from pydantic import BaseModel
+
+class Item(BaseModel):
+    name: str
+    price: float
+```
+
+```python
+@app.post("/api/items")
+def create_item(item: Item):
+    return item
+```
+
+Pydantic 用來定義 API 接收的資料結構，
+並檢查欄位及資料型態。
+
+Request Body 範例：
+
+```json
+{
+    "name": "Test",
+    "price": 100
+}
+```
+
+### 6. API 執行流程
 
 ```text
-Client Request
-↓
-FastAPI Route
-↓
+Client
+    ↓
+HTTP Request
+    ↓
+FastAPI Router
+    ↓
 Python Function
-↓
+    ↓
 HTTP Response
+    ↓
+JSON
 ```
 
-Swagger UI 則可以在尚未完成前端時，直接測試後端 API。
+### 7. 本週驗收
+
+- FastAPI 可以正常啟動。
+- GET API 可以回傳 JSON。
+- POST API 可以接收資料。
+- Swagger UI 可以進行 API 測試。
+- 專案可以透過 Git 進行版本管理。
+
+### 8. 本週心得
+
+透過建立基本 API，我開始了解前端與後端之間
+如何透過 HTTP 傳送資料。
+
+FastAPI 負責接收請求及執行對應的函式，
+前端則可以根據後端回傳的 JSON 更新畫面。
 
 ---
 
-# W02：PostgreSQL、SQLAlchemy 與 Alembic
+## W02：PostgreSQL、SQLAlchemy 與 Alembic
 
-## 學習目標
+### 1. 學習目標
 
-1. 建立 PostgreSQL 開發環境。
-2. 理解 Database、Table、Column、Row。
-3. 練習 SQL INSERT / SELECT。
-4. 使用 Python 連線 PostgreSQL。
-5. 使用 SQLAlchemy ORM。
-6. 使用 Alembic 管理 Database Schema。
+- 建立 PostgreSQL 資料庫。
+- 使用 Python 連接 PostgreSQL。
+- 了解 SQLAlchemy ORM。
+- 建立資料表及資料庫 Session。
+- 使用 Alembic 管理資料庫版本。
 
-## PostgreSQL 與 FastAPI
+### 2. PostgreSQL 基本操作
 
-資料流程：
+| 指令 | 用途 |
+|---|---|
+| `\l` | 查看所有 Database |
+| `\c fastapi_dev` | 切換資料庫 |
+| `\dt` | 查看資料表 |
+| `\d table_name` | 查看資料表結構 |
+| `\du` | 查看資料庫角色 |
+| `\dn` | 查看 Schema |
+| `\dv` | 查看 View |
+| `\df` | 查看 Function |
+| `\dp` | 查看物件權限 |
+| `\q` | 離開 psql |
 
-```text
-FastAPI
-↓
-get_db()
-↓
-SQLAlchemy Session
-↓
-ORM Model
-↓
-PostgreSQL
-```
-
-建立：
+目前使用的資料庫：
 
 ```text
-notes
-users
+Database：fastapi_dev
+Port：5432
+Application User：dev_user
 ```
 
-並使用 Alembic 新增：
+### 3. SQLAlchemy
+
+SQLAlchemy 是 Python 與關聯式資料庫之間的操作工具，
+可以使用 ORM 或 SQL 進行資料庫查詢。
+
+主要元件：
+
+| 元件 | 說明 |
+|---|---|
+| Engine | 管理資料庫連線 |
+| Session | 執行查詢及交易操作 |
+| Base | ORM Model 的共同基底 |
+| Model | 對應資料庫資料表 |
+| Column | 定義資料表欄位 |
+
+### 4. 建立資料庫連線
+
+檔案：
 
 ```text
-notes.is_archived
+api/app/core/database.py
 ```
 
-## SQLAlchemy 主要元件
+主要程式：
 
-```text
-Engine
-→ SQLAlchemy 與 PostgreSQL 的連線入口
+```python
+import os
 
-SessionLocal
-→ 建立 Session 的工廠
+from dotenv import load_dotenv
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker, declarative_base
 
-Session
-→ 實際執行資料庫操作
+load_dotenv()
 
-Base
-→ ORM Model 的共同基底
+DATABASE_URL = os.getenv("DATABASE_URL")
+
+if not DATABASE_URL:
+    raise RuntimeError("DATABASE_URL is not set")
+
+DATABASE_URL = DATABASE_URL.replace(
+    "postgresql://",
+    "postgresql+psycopg://",
+    1
+)
+
+engine = create_engine(DATABASE_URL)
+
+SessionLocal = sessionmaker(
+    autocommit=False,
+    autoflush=False,
+    bind=engine
+)
+
+Base = declarative_base()
 ```
 
-ORM Model 可以理解為：
+DATABASE_URL 由 .env 提供，
+避免直接將資料庫帳號及密碼寫入程式。
 
-```text
-Python Class
-↕
-PostgreSQL Table
+### 5. Database Session
+
+```python
+def get_db():
+    db = SessionLocal()
+
+    try:
+        yield db
+
+    finally:
+        db.close()
 ```
 
-## Alembic
+透過 yield 將資料庫 Session 提供給 API 使用，
+並在操作結束後關閉 Session。
 
-Alembic 用來記錄資料庫結構的變化：
+搭配 FastAPI Dependency Injection：
 
-```text
-建立 Table
-↓
-修改 Column
-↓
-產生 Migration
-↓
-upgrade
+```python
+db: Session = Depends(get_db)
 ```
 
-因此資料庫結構的修改可以被追蹤與重現。
+讓需要操作資料庫的 API 共用相同的 Session 建立方式。
 
-## 本週實作
+### 6. ORM Model
 
-- 建立 PostgreSQL。
-- 建立開發 Database。
-- 建立 `notes` Table。
-- 建立 SQLAlchemy Engine / Session。
-- 建立 Note ORM Model。
-- 使用 Alembic Migration。
-- 新增 `is_archived`。
-- 使用 API 查詢 PostgreSQL 資料。
+以 User 為例：
 
-## 驗收
+```python
+class User(Base):
+    __tablename__ = "users"
 
-- [x] PostgreSQL 可正常使用
-- [x] Python 可連線 PostgreSQL
-- [x] Note ORM Model 已建立
-- [x] Migration 可正常執行
-- [x] `is_archived` 已新增
-- [x] FastAPI 可讀取 PostgreSQL 資料
+    id = Column(Integer, primary_key=True, index=True)
+
+    email = Column(
+        String(255),
+        unique=True,
+        nullable=False
+    )
+
+    hashed_password = Column(
+        String(255),
+        nullable=False
+    )
+```
+
+透過 Python Class 定義資料表結構，
+欄位則使用 Column 定義型態及限制條件。
+
+### 7. Alembic Migration
+
+Alembic 用來管理資料庫結構的版本變更。
+
+初始化：
+
+```powershell
+alembic init alembic
+```
+
+產生 Migration：
+
+```powershell
+alembic revision --autogenerate -m "create notes table"
+```
+
+更新至最新版本：
+
+```powershell
+alembic upgrade head
+```
+
+查看目前版本：
+
+```powershell
+alembic current
+```
+
+查看歷史版本：
+
+```powershell
+alembic history
+```
+
+本專案已進行的 Migration：
+
+- create_notes_table
+- create_users_table
+- add_is_archived_to_notes
+
+### 8. PostgreSQL 驗證
+
+```sql
+SELECT * FROM notes;
+```
+
+```sql
+SELECT id, email, created_at
+FROM users;
+```
+
+```sql
+SELECT * FROM alembic_version;
+```
+
+查看資料表：
+
+```sql
+\d notes
+\d users
+```
+
+### 9. 本週心得
+
+透過 SQLAlchemy 可以使用 Python 操作資料庫，
+Alembic 則可以記錄資料表結構的變更。
+
+當專案需要新增欄位時，可以產生新的 Migration，
+不需要直接刪除原有資料表重新建立。
 
 ---
 
-# W03：FastAPI 同時提供 Web App 與 API
+## W03：FastAPI 同時提供 Web App 與 API
 
-## 學習目標
+### 1. 學習目標
 
-1. 使用 FastAPI 作為 HTTP Server。
-2. 同時提供 Web App 與 API。
-3. API 統一使用 `/api/`。
-4. 使用 StaticFiles 提供 Web 前端。
+- 使用 FastAPI 提供前端靜態網頁。
+- 了解 StaticFiles 的用途。
+- 建立統一的 API 路徑。
+- 使用 run.bat 啟動後端。
 
-## 架構
+### 2. 專案目錄配置
 
 ```text
-Browser
-↓
-FastAPI :7777
-├─ /
-│  └─ Web App
+Process_Anomaly_Platform/
+├── WEB/
+│   └── site/
+│       ├── index.html
+│       ├── css/
+│       └── js/
 │
-└─ /api/
-   └─ Backend API
+└── DB/
+    └── api/
+        ├── app/
+        │   └── main.py
+        └── run.bat
 ```
 
-Web 前端位於：
+WEB 與 DB 分別使用不同的 Git Repository，
+但共同組成同一個平台。
 
-```text
-WEB/site/
-├─ index.html
-├─ app.js
-└─ css/
+### 3. StaticFiles
+
+```python
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
 ```
 
-FastAPI 使用：
+取得前端資料夾位置：
+
+```python
+PUBLIC_DIRECTORY = (
+    Path(__file__).resolve().parents[3]
+    / "WEB"
+    / "site"
+)
+```
+
+Path(__file__) 代表目前 Python 檔案位置，
+resolve() 取得完整路徑，
+parents[3] 則取得 WEB 與 DB 所在的共同父目錄。
+
+掛載靜態網頁：
 
 ```python
 app.mount(
     "/",
-    StaticFiles(directory=PUBLIC_DIRECTORY, html=True),
+    StaticFiles(
+        directory=PUBLIC_DIRECTORY,
+        html=True
+    ),
     name="web"
 )
 ```
 
-提供靜態前端。
+將靜態網站掛載在 `/`，
+使 FastAPI 可以提供 HTML、CSS 及 JavaScript 檔案。
 
-## `run.bat`
+API 路由需先完成註冊，
+避免根路徑的 StaticFiles 攔截 API 請求。
 
-使用專案自己的 venv Python：
+### 4. API 路徑規劃
+
+```text
+/                → 前端靜態網頁
+/api/health      → API 健康檢查
+/api/version     → API 版本
+/api/docs        → Swagger UI
+/api/notes/      → Notes API
+/api/users/      → Users API
+```
+
+### 5. run.bat
+
+使用 Windows 批次檔簡化 FastAPI 啟動流程。
+
+課程初期啟動方式：
 
 ```bat
 "%~dp0venv\Scripts\python.exe" -m uvicorn app.main:app --host 0.0.0.0 --port 7777 --reload
 ```
 
-其中：
+| 指令 | 說明 |
+|---|---|
+| `%~dp0` | 批次檔所在資料夾 |
+| `python.exe` | 指定虛擬環境的 Python |
+| `-m uvicorn` | 執行 Uvicorn 模組 |
+| `app.main` | 對應 app/main.py |
+| `:app` | FastAPI 應用程式物件 |
+| `--host` | 監聽的網路介面 |
+| `--port` | 伺服器連接埠 |
+| `--reload` | 程式修改後自動重新載入 |
 
-```text
-0.0.0.0
-→ 監聽所有網路介面
+後續依 WEB 與 DB 整合需求調整連接埠。
 
-7777
-→ FastAPI 使用的 Port
+### 6. 本週心得
 
---reload
-→ 程式修改後自動重新載入
-```
+透過 StaticFiles 掛載前端資料夾，
+可以了解 FastAPI 不僅能提供 API，
+也可以提供瀏覽器需要的靜態網頁資源。
 
-## 本週實作
-
-- 建立 `run.bat`
-- FastAPI 使用 Port 7777
-- API 統一為 `/api/...`
-- Web App 掛載至 `/`
-- StaticFiles 提供 HTML / CSS / JavaScript
-- Local IP 測試
-- Browser Cache 測試
-
-## 驗收
-
-- [x] `/` 可顯示 Web App
-- [x] `/api/health` 可正常回應
-- [x] Web 與 API 可同時運作
-- [x] StaticFiles 可正常讀取前端資源
+另外，透過 Path 管理檔案位置，
+可以減少程式依賴固定的電腦絕對路徑。
 
 ---
 
-# W04：RESTful CRUD API
+## W04：RESTful CRUD API
 
-## 學習目標
+### 1. 學習目標
 
-將 API 層與資料庫層串接，完成完整 CRUD：
+- 了解 RESTful API。
+- 練習 CRUD 資料庫操作。
+- 使用 APIRouter 管理不同功能。
+- 使用 Pydantic Schema 驗證資料。
+- 處理查無資料的情況。
+
+### 2. CRUD 與 HTTP Method
+
+| CRUD | HTTP Method | SQL | 功能 |
+|---|---|---|---|
+| Create | POST | INSERT | 新增 |
+| Read | GET | SELECT | 查詢 |
+| Update | PUT | UPDATE | 修改 |
+| Delete | DELETE | DELETE | 刪除 |
+
+### 3. 程式分層
 
 ```text
-Create
-Read
-Update
-Delete
+api/app/
+├── api/
+│   ├── notes.py
+│   └── users.py
+├── models/
+│   ├── note.py
+│   └── user.py
+├── schemas/
+│   ├── note.py
+│   └── user.py
+└── core/
+    └── database.py
 ```
 
-## RESTful API
+| 分層 | 用途 |
+|---|---|
+| Router | 定義 API 路徑及操作 |
+| Schema | 定義 Request 和 Response 格式 |
+| Model | 對應資料庫資料表 |
+| Database | 建立資料庫連線及 Session |
 
-以 Note 為例：
+### 4. APIRouter
 
-| HTTP Method | CRUD | 功能 |
-|---|---|---|
-| POST | Create | 新增 |
-| GET | Read | 查詢 |
-| PUT | Update | 修改 |
-| DELETE | Delete | 刪除 |
+```python
+router = APIRouter(
+    prefix="/notes",
+    tags=["notes"]
+)
+```
 
-建立：
+在 main.py 中註冊：
+
+```python
+app.include_router(
+    notes.router,
+    prefix="/api"
+)
+```
+
+完整路徑：
+
+```text
+/api + /notes + /
+= /api/notes/
+```
+
+### 5. Pydantic Schema
+
+```python
+class NoteCreate(BaseModel):
+    title: str
+    content: str | None = None
+```
+
+用來限制新增筆記時需要提供的資料格式。
+
+```python
+class NoteResponse(BaseModel):
+    id: int
+    title: str
+    content: str | None
+    created_at: datetime
+```
+
+用來定義 API 回傳的資料格式。
+
+### 6. Create：新增資料
+
+```python
+db_note = Note(**note.model_dump())
+
+db.add(db_note)
+db.commit()
+db.refresh(db_note)
+
+return db_note
+```
+
+| 程式 | 功能 |
+|---|---|
+| model_dump() | 將 Pydantic 物件轉為 dictionary |
+| db.add() | 將新增物件加入 Session |
+| db.commit() | 提交資料庫交易 |
+| db.refresh() | 重新取得資料庫產生的欄位值 |
+
+### 7. Read：查詢資料
+
+查詢全部：
+
+```python
+db.query(Note).all()
+```
+
+查詢單筆：
+
+```python
+note = db.query(Note).filter(
+    Note.id == note_id
+).first()
+```
+
+如果找不到指定資料：
+
+```python
+if not note:
+    raise HTTPException(
+        status_code=404,
+        detail="Note not found"
+    )
+```
+
+### 8. Update：修改資料
+
+```python
+for key, value in note_data.model_dump().items():
+    setattr(note, key, value)
+
+db.commit()
+db.refresh(note)
+```
+
+透過 setattr() 將接收到的欄位值更新至 ORM 物件。
+
+### 9. Delete：刪除資料
+
+```python
+db.delete(note)
+db.commit()
+```
+
+### 10. 本週驗收
+
+透過 Swagger UI 測試：
 
 ```text
 POST   /api/notes/
@@ -323,747 +641,527 @@ PUT    /api/notes/{note_id}
 DELETE /api/notes/{note_id}
 ```
 
-以及：
+並使用 PostgreSQL 查詢資料，
+確認 API 操作與實際資料庫內容是否一致。
 
-```text
-POST   /api/users/
-GET    /api/users/
-GET    /api/users/{user_id}
-PUT    /api/users/{user_id}
-DELETE /api/users/{user_id}
-```
+### 11. 本週心得
 
-## Router / Schema / Model
+CRUD 是後續資料管理功能的基礎。
 
-```text
-Router
-→ API Path、HTTP Method、資料操作流程
-
-Schema
-→ API Input / Output 格式
-
-Model
-→ SQLAlchemy ORM 與 PostgreSQL Table 對應
-```
-
-資料流程：
-
-```text
-HTTP Request
-↓
-FastAPI Router
-↓
-Pydantic Schema
-↓
-SQLAlchemy ORM
-↓
-PostgreSQL
-```
-
-常用 SQLAlchemy 操作：
-
-```text
-db.add()
-→ 將物件加入 Session
-
-db.commit()
-→ 寫入 Database
-
-db.refresh()
-→ 重新取得最新資料
-
-db.query()
-→ 查詢資料
-
-db.delete()
-→ 刪除資料
-```
-
-## 本週實作
-
-- Note CRUD
-- User CRUD
-- Pydantic Schema
-- Router 分層
-- ORM Model
-- 404 Error Handling
-- Swagger UI 測試
-
-## 驗收
-
-- [x] Note Create
-- [x] Note Read All
-- [x] Note Read One
-- [x] Note Update
-- [x] Note Delete
-- [x] User CRUD
-- [x] 不存在資料回傳 404
-- [x] Swagger 可正常操作
+未來平台中的資料集、模型及實驗紀錄管理，
+都可以沿用新增、查詢、修改及刪除的基本概念。
 
 ---
 
-# W05：關聯式設計、Function 與 View
+## W05：關聯式資料庫設計、Function 與 View
 
-## 學習目標
+### 1. 學習目標
 
-從單一資料表 CRUD 進一步進入多資料表關聯。
+- 了解 Primary Key 與 Foreign Key。
+- 建立分類目錄及物件關係。
+- 練習多對多關係。
+- 使用 PostgreSQL Function。
+- 使用 View 簡化資料查詢。
+- 將資料庫 View 串接至 FastAPI。
 
-本週建立：
+### 2. Class、Inheritance、Object、CO
 
-```text
-Class
-Inheritance
-Object
-CO
-↓
-Function
-↓
-View
-↓
-FastAPI API
-```
+本週建立四張主要資料表：
 
-## Class / Inheritance / Object / CO
+| Table | 說明 |
+|---|---|
+| class | 分類目錄 |
+| inheritance | 分類目錄的上下層關係 |
+| object | 實際資料物件 |
+| co | 分類與物件的關係 |
 
-```text
-Class
-→ 分類或功能目錄
+可以將 Class 理解為檔案總管中的資料夾，
+Object 則是資料夾中的實際物件。
 
-Inheritance
-→ Class 與 Class 的父子關係
+### 3. Class
 
-Object
-→ 實際功能或內容
+Class 用來管理平台中的分類目錄。
 
-CO
-→ Class 與 Object 的關係
-```
+主要欄位：
 
-Inheritance：
+| Column | 用途 |
+|---|---|
+| cid | Class ID |
+| name | 分類名稱 |
+| des | 分類說明 |
+| idpath | 分類 ID 路徑 |
+| namepath | 分類名稱路徑 |
+| type | 分類類型 |
 
-```text
-pcid
-→ parent class id
-
-ccid
-→ child class id
-```
-
-CO：
-
-```text
-cid
-→ class id
-
-oid
-→ object id
-```
-
-以：
-
-```text
-(cid, oid)
-```
-
-作為 Composite Primary Key。
-
-## `insertClass()` Function
-
-建立：
-
-```text
-insertClass(pcid, pname, cname)
-```
-
-主要流程：
-
-```text
-確認 Parent
-↓
-確認 Child 是否存在
-↓
-必要時建立 Child
-↓
-建立 Inheritance
-↓
-更新 Path
-↓
-回傳 Child cid
-```
-
-目前專案測試分類：
-
-```text
-首頁
-└─ 製程異常分析平台
-   ├─ 資料管理
-   ├─ 分析設定
-   ├─ 分析結果
-   ├─ 歷史紀錄
-   └─ 系統設定
-```
-
-## View
-
-建立：
-
-```text
-vd_subclass
-vd_objectlist
-vd_object
-```
-
-### `vd_subclass`
-
-用途：
-
-```text
-parent class id
-↓
-查詢 child class
-```
-
-API：
-
-```text
-GET /api/subclass/pcid/{id}
-```
-
-### `vd_objectlist`
-
-用途：
-
-```text
-class id
-↓
-查詢該 Class 底下的 Object
-```
-
-API：
-
-```text
-GET /api/subclass/objectlist/cid/{id}
-```
-
-### `vd_object`
-
-用途：
-
-```text
-object id
-↓
-查詢單一 Object
-```
-
-API：
-
-```text
-GET /api/subclass/object/{id}
-```
-
-## FastAPI 與 View
-
-```text
-Request
-↓
-FastAPI Router
-↓
-Depends(get_db)
-↓
-SQLAlchemy Session
-↓
-db.execute()
-↓
-PostgreSQL View
-↓
-result.mappings()
-↓
-JSON Response
-```
-
-## 最小授權
-
-FastAPI 使用 `dev_user`。
-
-View 僅給予：
+根目錄資料：
 
 ```sql
-GRANT SELECT ON vd_subclass TO dev_user;
-GRANT SELECT ON vd_objectlist TO dev_user;
-GRANT SELECT ON vd_object TO dev_user;
+INSERT INTO class (
+    cid,
+    name,
+    idpath,
+    namepath
+)
+VALUES (
+    0,
+    '首頁',
+    '0',
+    '首頁'
+)
+ON CONFLICT DO NOTHING;
 ```
 
-避免提供不需要的 INSERT / UPDATE / DELETE 權限。
+使用 CID 0 表示分類階層的根節點。
 
-## 驗收
+### 4. Inheritance
 
-- [x] Class 已建立
-- [x] Inheritance 已建立
-- [x] Object 已建立
-- [x] CO 已建立
-- [x] `insertClass()` 已建立
-- [x] 三個 View 可正常查詢
-- [x] View API 可正常使用
-- [x] `dev_user` 已設定最小 SELECT 權限
+Inheritance 用來記錄 Class 與 Class 之間的上下層關係。
 
-## 心得
+| Column | 說明 |
+|---|---|
+| pcid | Parent Class ID |
+| ccid | Child Class ID |
 
-Function：
+主要限制條件：
 
-```text
-將多步驟資料操作封裝成可重複執行流程
+```sql
+PRIMARY KEY (pcid, ccid)
 ```
 
-View：
-
-```text
-將常用 SELECT / JOIN 封裝成可重複查詢的虛擬表
+```sql
+FOREIGN KEY (pcid)
+REFERENCES class(cid)
 ```
 
----
-
-# W06：Authentication、JWT 與受保護 API
-
-## 學習目標
-
-1. 理解 Authentication 與 Authorization。
-2. 建立本地 Member。
-3. 使用 JWT 表示登入身分。
-4. 使用 Cookie 傳遞 JWT。
-5. 建立 Current Member 驗證。
-6. 保護需要登入的 API。
-7. 理解 OAuth2 / OIDC 與本地 JWT 的關係。
-
----
-
-## Authentication 與 Authorization
-
-Authentication：
-
-```text
-你是誰？
+```sql
+FOREIGN KEY (ccid)
+REFERENCES class(cid)
 ```
 
-例如：
+PCID 與 CCID 都來自 Class 的 CID，
+不需要另外產生新的識別碼。
 
-```text
-目前登入者
-→ Member 1
+透過複合主鍵，避免重複建立相同的父子關係。
+
+### 5. Object
+
+Object 用來保存實際存在的資料物件。
+
+主要欄位：
+
+| Column | 說明 |
+|---|---|
+| oid | Object ID |
+| title | 物件名稱 |
+| class | 物件類型 |
+| des | 物件說明 |
+| sourceurl | 資料來源網址 |
+
+OID 可以透過 PostgreSQL Identity 自動產生。
+
+```sql
+ALTER TABLE object
+ALTER COLUMN oid
+ADD GENERATED BY DEFAULT AS IDENTITY;
 ```
 
-Authorization：
+以上為初始化時的設定，
+欄位已具有 Identity 時不需要重複執行。
 
-```text
-你可以做什麼？
-```
+### 6. CO（Class–Object）
 
-例如：
-
-```text
-只有已登入 Member
-→ 可以使用某些 API
-```
-
-目前 W06 先完成：
-
-```text
-Authentication
-+
-是否已登入的 API 保護
-```
-
----
-
-## OAuth2、OIDC 與 JWT
-
-Google 登入的完整概念：
-
-```text
-Browser
-↓
-Google Login
-↓
-OIDC
-↓
-取得 sub / email / name
-↓
-建立或更新本地 Member
-↓
-建立本系統 JWT
-↓
-Cookie
-↓
-後續 API
-```
-
-其中：
-
-```text
-OAuth2
-→ Authorization Framework
-
-OIDC
-→ 在 OAuth2 上加入 Identity
-
-JWT
-→ 本系統用來保存登入身分資訊的 Token
-```
-
-目前 Google OIDC 尚未實作完成，因此本週先使用測試 Member 驗證後半段流程：
-
-```text
-Member
-↓
-JWT
-↓
-Cookie
-↓
-Protected API
-```
-
----
-
-## Member Table
-
-建立：
-
-```text
-member
-```
+CO 用來記錄 Class 與 Object 之間的多對多關係。
 
 主要欄位：
 
 ```text
-mid
-google_sub
-email
-name
-is_active
-created_at
-last_login
+CID → Class
+OID → Object
 ```
 
-### 欄位用途
-
-```text
-mid
-→ 本系統 Member ID
-
-google_sub
-→ Google Account 穩定識別值
-
-email
-→ Email
-
-name
-→ 顯示名稱
-
-is_active
-→ 帳號是否可使用
-
-created_at
-→ 建立時間
-
-last_login
-→ 最近登入時間
-```
-
-`google_sub` 使用 UNIQUE，避免同一 Google Account 被建立成多個 Member。
-
----
-
-## Member ORM Model
-
-建立：
-
-```text
-app/models/member.py
-```
-
-用途：
-
-```text
-Python Member Object
-↕
-PostgreSQL member Table
-```
-
----
-
-## Repository
-
-建立：
-
-```text
-app/repositories/member.py
-```
-
-目前主要 Function：
-
-```text
-upsert_member()
-get_active_member_by_id()
-```
-
-### `upsert_member()`
-
-流程：
-
-```text
-依 google_sub 查詢
-↓
-不存在
-→ INSERT Member
-
-已存在
-→ UPDATE
-   email
-   name
-   last_login
-```
-
-實際測試：
-
-```text
-第一次
-google_sub = test-google-sub
-→ 建立 mid = 1
-```
-
-再次使用相同 `google_sub`：
-
-```text
-email / name 更新
-mid 仍然 = 1
-```
-
-確認沒有新增第二個 Member。
-
----
-
-## Member Database 權限
-
-FastAPI 使用 `dev_user`。
-
-本週授權：
+主要限制條件：
 
 ```sql
-GRANT SELECT, INSERT, UPDATE
-ON TABLE member
+PRIMARY KEY (cid, oid)
+```
+
+```sql
+FOREIGN KEY (cid)
+REFERENCES class(cid)
+```
+
+```sql
+FOREIGN KEY (oid)
+REFERENCES object(oid)
+```
+
+一個 Class 可以包含多個 Object，
+同一個 Object 也可以出現在不同的 Class 中。
+
+例如，在未來的實驗平台中，
+同一份 AI4I 資料集可以同時加入不同的實驗目錄，
+不需要重複建立相同的資料物件。
+
+### 7. PostgreSQL Function
+
+建立 insertClass()，簡化新增分類的流程。
+
+```sql
+insertClass(pcid, pname, cname)
+```
+
+參數：
+
+| Parameter | 說明 |
+|---|---|
+| pcid | 父目錄 CID |
+| pname | 父目錄名稱 |
+| cname | 新增的子目錄名稱 |
+
+執行流程：
+
+1. 確認指定的父目錄是否存在。
+2. 查詢父目錄下是否已有相同名稱的子目錄。
+3. 若不存在，新增 Class。
+4. 取得新增的 CID。
+5. 建立 Inheritance 關係。
+6. 更新分類路徑。
+7. 回傳子目錄 CID。
+
+使用 RETURNING 取得資料庫產生的識別碼：
+
+```sql
+INSERT INTO class (name)
+VALUES ($3)
+RETURNING cid INTO v_ccid;
+```
+
+### 8. PostgreSQL View
+
+View 可以將重複使用的 SQL 查詢整理成可重複查詢的介面。
+
+本週建立：
+
+| View | 用途 |
+|---|---|
+| vd_subclass | 查詢下層目錄 |
+| vd_objectlist | 查詢目錄中的物件 |
+| vd_object | 查詢單一物件的詳細資料 |
+
+查詢下層分類：
+
+```sql
+SELECT *
+FROM public.vd_subclass
+WHERE pcid = 0;
+```
+
+查詢目錄物件：
+
+```sql
+SELECT *
+FROM public.vd_objectlist
+WHERE cid = 2;
+```
+
+查詢物件詳細資料：
+
+```sql
+SELECT *
+FROM public.vd_object
+WHERE oid = 1;
+```
+
+### 9. FastAPI 與 View
+
+建立對應 API：
+
+```text
+GET /api/subclass/pcid/{id}
+GET /api/subclass/objectlist/cid/{id}
+GET /api/subclass/object/{id}
+```
+
+透過 SQLAlchemy 的 text() 執行 SQL。
+
+```python
+result = db.execute(
+    text(
+        "SELECT * FROM public.vd_subclass "
+        "WHERE pcid = :pcid "
+        "ORDER BY cid"
+    ),
+    {"pcid": pcid}
+)
+
+return result.mappings().all()
+```
+
+mappings() 可以將查詢結果以欄位名稱對應資料值的方式取得，
+方便 FastAPI 回傳 JSON。
+
+### 10. 資料庫權限
+
+授予 dev_user 查詢 View 的權限。
+
+```sql
+GRANT SELECT
+ON public.vd_subclass
 TO dev_user;
+```
 
-GRANT USAGE, SELECT
-ON SEQUENCE member_mid_seq
+```sql
+GRANT SELECT
+ON public.vd_objectlist
 TO dev_user;
 ```
 
-目前不需要刪除 Member，因此不提供 DELETE。
-
-符合：
-
-```text
-Least Privilege
-→ 只提供功能真正需要的權限
+```sql
+GRANT SELECT
+ON public.vd_object
+TO dev_user;
 ```
+
+### 11. 本週心得
+
+Class、Object 與 CO 的設計，
+讓分類方式與實際資料可以分開管理。
+
+當同一個物件需要被不同分類使用時，
+只需要建立新的關聯，不需要重複複製資料。
+
+這個概念可以應用在後續的資料集管理、
+模型管理及實驗目錄設計。
 
 ---
 
-## JWT
+## W06：Authentication、JWT 與受保護 API
 
-建立：
+### 1. 學習目標
 
-```text
-app/core/security.py
+- 了解 Authentication 與 Authorization。
+- 建立 Member 資料表。
+- 練習 JWT 建立及驗證。
+- 透過 Cookie 傳遞 Access Token。
+- 使用 Depends 保護 API。
+- 使用 Repository 管理會員資料庫操作。
+
+### 2. Authentication 與 Authorization
+
+| 名稱 | 中文 | 用途 |
+|---|---|---|
+| Authentication | 身分驗證 | 確認使用者是誰 |
+| Authorization | 授權 | 確認使用者可以使用哪些功能 |
+
+例如：
+
+使用者成功登入代表完成身分驗證，
+但是否可以讀取其他使用者的實驗資料，
+仍需要另外進行權限判斷。
+
+### 3. OAuth、OIDC 與 JWT
+
+| 技術 | 用途 |
+|---|---|
+| OAuth 2.0 | 授權應用程式存取資源 |
+| OpenID Connect | 在 OAuth 2.0 基礎上提供身分驗證 |
+| JWT | 用來傳遞具有簽章等保護的資訊 |
+
+本階段練習 DB 後端的 JWT 身分驗證機制。
+
+### 4. Member Table
+
+```sql
+CREATE TABLE IF NOT EXISTS member (
+    mid bigint GENERATED BY DEFAULT AS IDENTITY,
+    google_sub varchar(255) NOT NULL,
+    email varchar(255) NOT NULL,
+    name varchar(255),
+    is_active boolean NOT NULL DEFAULT true,
+    created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    last_login timestamp,
+
+    CONSTRAINT pk_member
+        PRIMARY KEY (mid),
+
+    CONSTRAINT uq_member_google_sub
+        UNIQUE (google_sub)
+);
 ```
 
-主要 Function：
+欄位說明：
+
+| Column | 用途 |
+|---|---|
+| mid | 平台內部會員編號 |
+| google_sub | Google 帳號識別碼 |
+| email | 電子郵件 |
+| name | 使用者名稱 |
+| is_active | 會員啟用狀態 |
+| created_at | 建立時間 |
+| last_login | 最後登入時間 |
+
+google_sub 用來辨識相同的 Google 身分，
+mid 則是平台內部使用的會員識別碼。
+
+### 5. Member Repository
+
+檔案：
 
 ```text
-create_access_token()
-decode_access_token()
+api/app/repositories/member.py
 ```
 
-目前使用：
+主要函式：
 
-```text
-HS256
+```python
+upsert_member()
 ```
 
-Token 主要內容：
+執行邏輯：
 
 ```text
-sub
-→ Member ID
-
-iat
-→ Issued At
-
-exp
-→ Expiration Time
-```
-
-目前：
-
-```text
-ACCESS_TOKEN_EXPIRE_SECONDS = 3600
-```
-
-也就是：
-
-```text
-1 小時
-```
-
-### 建立 Token
-
-```text
-member.mid
-↓
-create_access_token()
-↓
-JWT
-```
-
-### 驗證 Token
-
-```text
-JWT
-↓
-decode_access_token()
-↓
-驗證 Signature
-↓
-驗證 Expiration
-↓
-讀取 sub
-↓
-Member ID
-```
-
-JWT 不保存密碼。
-
-JWT 主要利用 Signature 確認 Token 沒有被任意修改。
-
----
-
-## Cookie
-
-目前 API 從：
-
-```text
-access_token
-```
-
-Cookie 取得 JWT。
-
-流程：
-
-```text
-Browser
-↓
-Cookie
-↓
-Request
-↓
-FastAPI
-```
-
-後續若使用 HttpOnly Cookie，JavaScript 不需要直接讀取 JWT。
-
----
-
-## `get_current_member()`
-
-建立：
-
-```text
-app/core/auth.py
-```
-
-流程：
-
-```text
-Request
-↓
-讀取 access_token Cookie
-↓
-沒有 Token
-→ 401 Unauthorized
-
-有 Token
-↓
-JWT Decode
-↓
-取得 member_id
-↓
+取得 google_sub
+    ↓
 查詢 Member
-↓
-確認 is_active
-↓
+    ↓
+是否已有會員？
+    ├── 否：INSERT 新增會員
+    └── 是：UPDATE 會員資料
+    ↓
+Commit
+    ↓
+Refresh
+    ↓
 回傳 Member
 ```
 
-即使 Token 尚未過期，如果：
+查詢會員：
 
-```text
-is_active = false
+```python
+member = (
+    db.query(Member)
+    .filter(Member.google_sub == google_sub)
+    .first()
+)
 ```
 
-仍不允許使用受保護 API。
+查詢啟用中的會員：
 
----
-
-## `/api/auth/me`
-
-建立：
-
-```text
-app/api/auth.py
+```python
+get_active_member_by_id()
 ```
 
-API：
+主要條件：
 
-```text
-GET /api/auth/me
+```python
+Member.mid == member_id
+Member.is_active.is_(True)
 ```
 
-用途：
+### 6. Member Database 權限
 
-```text
-目前 Request
-↓
-驗證 JWT
-↓
-確認 Member
-↓
-回傳目前登入者
+```sql
+GRANT SELECT, INSERT, UPDATE
+ON TABLE public.member
+TO dev_user;
 ```
 
-未登入：
+一般應用程式需要新增、查詢及更新會員，
+不需要因此取得資料庫管理員權限。
 
-```text
-401 Unauthorized
+查看權限：
+
+```sql
+\dp public.member
 ```
 
-使用合法測試 JWT：
+### 7. JWT（JSON Web Token）
+
+JWT 主要包含三個部分：
 
 ```text
-200 OK
+Header.Payload.Signature
 ```
 
-並成功取得：
+| 組成 | 用途 |
+|---|---|
+| Header | Token 類型及簽章演算法 |
+| Payload | 需要傳遞的資訊 |
+| Signature | 驗證 Token 是否遭到竄改 |
 
-```text
-mid
-email
-name
+本專案 DB 的 JWT Payload 包含：
+
+| 欄位 | 說明 |
+|---|---|
+| sub | Member ID |
+| iat | Token 建立時間 |
+| exp | Token 到期時間 |
+
+建立 Token：
+
+```python
+payload = {
+    "sub": str(member_id),
+    "iat": now,
+    "exp": now + timedelta(
+        seconds=ACCESS_TOKEN_EXPIRE_SECONDS
+    ),
+}
+
+token = jwt.encode(
+    payload,
+    JWT_SECRET_KEY,
+    algorithm=JWT_ALGORITHM,
+)
 ```
 
----
+驗證 Token：
 
-## Router 層級保護
+```python
+payload = jwt.decode(
+    token,
+    JWT_SECRET_KEY,
+    algorithms=[JWT_ALGORITHM],
+)
+```
 
-Notes Router：
+JWT_SECRET_KEY 由環境變數提供。
+
+### 8. Cookie 與目前登入會員
+
+從 Request Cookie 取得 Access Token：
+
+```python
+token = request.cookies.get("access_token")
+```
+
+未取得 Token 時回傳：
+
+```python
+raise HTTPException(
+    status_code=401,
+    detail="Not authenticated"
+)
+```
+
+get_current_member() 主要執行以下檢查：
+
+1. 是否具有 access_token Cookie。
+2. JWT 簽章是否正確。
+3. Token 是否已經過期。
+4. Member ID 是否存在。
+5. 會員帳號是否啟用。
+
+通過驗證後，將會員編號暫存於：
+
+```python
+request.state.member_id = member_id
+```
+
+此資料只屬於目前這一次 Request。
+
+### 9. Depends 與 Router 保護
 
 ```python
 router = APIRouter(
@@ -1073,907 +1171,466 @@ router = APIRouter(
 )
 ```
 
-Subclass Router 同樣加入：
+設定於 Router 層級後，
+其下的 API 都需要先通過 get_current_member()。
+
+目前 DB 身分查詢 API：
 
 ```text
-Depends(get_current_member)
+GET /api/auth/me
 ```
 
-因此：
-
-```text
-Request
-↓
-Authentication
-↓
-原本 Endpoint
-```
-
-目前受保護：
-
-```text
-/api/notes/...
-/api/subclass/...
-```
-
-測試：
-
-```text
-沒有 JWT
-→ 401
-
-合法 JWT
-→ 200
-```
-
----
-
-## W06 本週實作
-
-1. 建立 `member` Table。
-2. 建立 Member ORM Model。
-3. 建立 Member Repository。
-4. 建立 Member Upsert。
-5. 設定 `dev_user` 最小權限。
-6. 安裝 JWT / Authentication 套件。
-7. 建立 `security.py`。
-8. 建立 JWT Create / Decode。
-9. 建立 `auth.py`。
-10. 建立 `get_current_member()`。
-11. 建立 `/api/auth/me`。
-12. 測試 401 / 200。
-13. 保護 Notes Router。
-14. 保護 Subclass Router。
-
----
-
-## W06 驗收
-
-- [x] Member Table 已建立
-- [x] Member ORM Model 已建立
-- [x] Member Repository 已建立
-- [x] 第一次 Member 可 INSERT
-- [x] 相同 `google_sub` 可 UPDATE
-- [x] Member 最小資料庫權限已設定
-- [x] JWT 可建立
-- [x] JWT 可 Decode
-- [x] Token Expiration 已設定
-- [x] `/api/auth/me` 未登入回傳 401
-- [x] `/api/auth/me` 合法 JWT 回傳 200
-- [x] Notes Router 已保護
-- [x] Subclass Router 已保護
-- [ ] Google OIDC 登入流程
-
----
-
-## W06 心得
-
-本週理解登入並不是只有 Login Endpoint。
-
-目前後端流程為：
-
-```text
-Member
-↓
-JWT
-↓
-Cookie
-↓
-每次 Request
-↓
-JWT 驗證
-↓
-Member 驗證
-↓
-Protected API
-```
-
-也理解：
-
-```text
-JWT
-≠ Password
-
-JWT
-≠ Database Session
-```
-
-JWT 是由 Server 簽署的 Token，用來表示 Request 所代表的登入身分。
-
-另外 Router 層級的：
+透過 Depends 取得目前登入會員：
 
 ```python
-dependencies=[Depends(get_current_member)]
+current_member: Member = Depends(get_current_member)
 ```
 
-可以一次保護整組 API，不需要每個 Endpoint 都重複撰寫相同驗證。
+### 10. 本週驗收
+
+- 建立 Member 資料表。
+- 建立 JWT 產生及驗證函式。
+- 建立 get_current_member()。
+- 使用 Depends 保護 API。
+- 測試未登入時的 401 回應。
+- 確認 Member 資料表權限。
+
+### 11. 本週心得
+
+身分驗證不能只依靠前端是否顯示登入按鈕，
+後端也需要確認每一次受保護的 API Request。
+
+另外，Google 提供的外部身分識別碼，
+與平台內部管理會員所使用的 MID，
+具有不同的用途。
 
 ---
 
-# W07：EER Model and AI Gen Data
+## W07：EER Model 與 AI4I 測試資料
 
-## 學習目標
+### 1. 學習目標
 
-1. 理解 PostgreSQL Schema。
-2. 理解 EER 與 Inheritance。
-3. 使用 Shared Primary Key 表達子類。
-4. 將課堂 EER 範例轉成目前專案情境。
-5. 建立 Dataset / Model / AnalysisRun。
-6. 使用測試資料驗證 EER。
-7. 建立可重複執行的 Virtual Data Script。
+- 了解 Enhanced Entity-Relationship Model。
+- 建立 PostgreSQL Schema。
+- 練習父類別與子類別設計。
+- 使用 Shared Primary Key。
+- 建立 Dataset、Model 及 AnalysisRun。
+- 使用 AI 協助產生 SQL 測試資料。
 
----
+### 2. Database 與 Schema
 
-## PostgreSQL Schema
+Database 是資料庫本身，
+Schema 用來管理同一個 Database 中不同用途的資料表與物件。
 
-W07 建立：
+```text
+fastapi_dev
+├── public
+└── process_eer
+```
+
+建立專題 Schema：
 
 ```sql
 CREATE SCHEMA IF NOT EXISTS process_eer;
 ```
 
-並設定：
+設定查詢順序：
 
 ```sql
 SET search_path TO process_eer, public;
 ```
 
-目前：
-
-```text
-process_eer
-→ W07 EER Model
-
-public
-→ 原本 W01～W06 Table / View
-```
-
----
-
-## Database 與 Schema
-
-可以理解成：
-
-```text
-PostgreSQL Server
-└─ Database
-   ├─ public Schema
-   └─ process_eer Schema
-```
-
-Schema 是同一個 Database 裡的 Namespace。
-
-因此不同 Schema 可以存在同名 Table：
-
-```text
-public.object
-process_eer.object
-```
-
-兩者是不同物件。
-
----
-
-## `search_path`
-
-設定：
+查看目前設定：
 
 ```sql
-SET search_path TO process_eer, public;
+SHOW search_path;
 ```
 
-表示沒有明確指定 Schema 時：
+當 SQL 沒有指定 Schema 時，
+PostgreSQL 會依照 search_path 順序尋找對應物件。
 
-```text
-先找 process_eer
-↓
-找不到
-↓
-再找 public
-```
-
-例如：
+因此，在具有相同資料表名稱的情況下，
+可以直接指定完整名稱。
 
 ```sql
-SELECT * FROM object;
+SELECT * FROM public.object;
 ```
-
-會優先查：
-
-```text
-process_eer.object
-```
-
-也可以明確寫：
 
 ```sql
-SELECT *
-FROM public.object;
+SELECT * FROM process_eer.object;
 ```
 
-或：
+### 3. EER Model
 
-```sql
-SELECT *
-FROM process_eer.object;
-```
+EER Model 在 ER Model 的基礎上，
+加入父類別、子類別及繼承等概念。
 
----
-
-## EER Model
-
-老師課堂原始概念為：
+本週實作的專題資料表：
 
 ```text
 Object
-└─ Member
-   ├─ Faculty
-   ├─ Staff
-   └─ Student
+├── Dataset
+├── Model
+└── AnalysisRun
 ```
 
-本專案保留 EER Inheritance 概念，但改成：
+Object 負責保存共用的物件識別碼及建立時間，
+子類別則保存各自的專屬屬性。
 
-```text
-Object
-├─ Dataset
-├─ Model
-└─ AnalysisRun
+### 4. Object Table
+
+```sql
+CREATE TABLE IF NOT EXISTS process_eer.object (
+    oid bigint GENERATED BY DEFAULT AS IDENTITY,
+    object_type varchar(50) NOT NULL,
+    created_at timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT pk_object
+        PRIMARY KEY (oid)
+);
 ```
 
----
+OID 由 PostgreSQL 自動產生。
 
-## Object
+### 5. Shared Primary Key
 
-父類：
-
-```text
-Object
-```
-
-目前主要欄位：
-
-```text
-oid
-object_type
-created_at
-```
-
-`oid`：
-
-```text
-PRIMARY KEY
-+
-IDENTITY
-```
-
-由 PostgreSQL 自動產生。
-
----
-
-## Shared Primary Key
-
-Dataset：
-
-```text
-dataset.oid
-```
-
-同時是：
-
-```text
-PRIMARY KEY
-+
-FOREIGN KEY → object.oid
-```
+子類別沿用父類別的 OID，
+作為自己的 Primary Key 及 Foreign Key。
 
 例如：
 
 ```text
-object
-oid = 1
-object_type = dataset
+Object
+OID = 101
 
-dataset
-oid = 1
-dataset_name = AI4I 2020
+Dataset
+OID = 101
 ```
 
-兩筆資料不是兩個不同 Entity。
+兩筆資料描述的是相同物件，
+只是分別保存共用屬性及專屬屬性。
 
-而是：
+因此，不需要另外建立一組新的 Dataset 識別碼。
 
-```text
-同一個 Dataset Entity
-↓
-Object 保存共用資訊
-Dataset 保存子類資訊
+### 6. Dataset Table
+
+```sql
+CREATE TABLE IF NOT EXISTS process_eer.dataset (
+    oid bigint NOT NULL,
+    dataset_name varchar(100) NOT NULL,
+    source varchar(100),
+    version varchar(50),
+    description text,
+
+    CONSTRAINT pk_dataset
+        PRIMARY KEY (oid),
+
+    CONSTRAINT fk_dataset_object
+        FOREIGN KEY (oid)
+        REFERENCES process_eer.object (oid)
+);
 ```
 
-Model 與 AnalysisRun 也是相同概念。
+主要記錄資料集名稱、來源、版本及說明。
 
----
-
-## Dataset
-
-建立：
-
-```text
-process_eer.dataset
-```
-
-欄位：
-
-```text
-oid
-dataset_name
-source
-version
-description
-```
-
-目前測試資料：
-
-```text
-oid = 1
-dataset_name = AI4I 2020
-source = UCI Machine Learning Repository
-version = v1
-```
-
----
-
-## Model
-
-建立：
-
-```text
-process_eer.model
-```
-
-欄位：
-
-```text
-oid
-model_name
-algorithm
-version
-description
-```
-
-目前：
-
-```text
-oid = 2
-model_name = AI4I Failure Predictor
-algorithm = Logistic Regression
-version = v1
-```
-
----
-
-## AnalysisRun
-
-建立：
-
-```text
-process_eer.analysis_run
-```
-
-欄位：
-
-```text
-oid
-dataset_oid
-model_oid
-threshold
-run_time
-status
-```
-
-目前：
-
-```text
-oid = 3
-dataset_oid = 1
-model_oid = 2
-threshold = 0.5000
-status = completed
-```
-
-代表：
+目前測試資料集：
 
 ```text
 AI4I 2020
-↓
-AnalysisRun 3
-↑
+```
+
+### 7. Model Table
+
+```sql
+CREATE TABLE IF NOT EXISTS process_eer.model (
+    oid bigint NOT NULL,
+    model_name varchar(100) NOT NULL,
+    algorithm varchar(100) NOT NULL,
+    version varchar(50),
+    description text,
+
+    CONSTRAINT pk_model
+        PRIMARY KEY (oid),
+
+    CONSTRAINT fk_model_object
+        FOREIGN KEY (oid)
+        REFERENCES process_eer.object (oid)
+);
+```
+
+主要記錄模型名稱、演算法、版本及說明。
+
+目前測試模型：
+
+```text
 AI4I Failure Predictor
+Logistic Regression
 ```
 
----
+### 8. AnalysisRun Table
 
-## Dataset、Model 與 AnalysisRun
+```sql
+CREATE TABLE IF NOT EXISTS process_eer.analysis_run (
+    oid bigint NOT NULL,
+    dataset_oid bigint NOT NULL,
+    model_oid bigint NOT NULL,
+    threshold numeric(5,4),
+    run_time timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    status varchar(50),
 
-一個 Dataset 可以：
+    CONSTRAINT pk_analysis_run
+        PRIMARY KEY (oid),
+
+    CONSTRAINT fk_analysis_run_object
+        FOREIGN KEY (oid)
+        REFERENCES process_eer.object (oid),
+
+    CONSTRAINT fk_analysis_run_dataset
+        FOREIGN KEY (dataset_oid)
+        REFERENCES process_eer.dataset (oid),
+
+    CONSTRAINT fk_analysis_run_model
+        FOREIGN KEY (model_oid)
+        REFERENCES process_eer.model (oid)
+);
+```
+
+欄位說明：
+
+| Column | 用途 |
+|---|---|
+| oid | 本次分析執行識別碼 |
+| dataset_oid | 使用的資料集 |
+| model_oid | 使用的模型 |
+| threshold | 分類門檻值 |
+| run_time | 執行時間 |
+| status | 執行狀態 |
+
+### 9. Dataset 與 Model 的關係
+
+同一份資料集可以搭配不同模型，
+同一個模型也可以應用於不同且相容的資料集。
+
+因此 Dataset 與 Model 概念上為多對多關係，
+並透過 AnalysisRun 記錄每一次執行。
 
 ```text
-Dataset A
-├─ Model A
-├─ Model B
-└─ Model C
+Dataset 1 ── N AnalysisRun N ── 1 Model
 ```
 
-一個 Model 也可以：
+即使使用相同的 Dataset 與 Model，
+仍可以透過不同的 AnalysisRun OID 保存多次分析。
 
-```text
-Model A
-├─ Dataset A
-├─ Dataset B
-└─ Dataset C
+### 10. 使用 RETURNING 取得 OID
+
+```sql
+WITH new_object AS (
+    INSERT INTO process_eer.object (object_type)
+    VALUES ('dataset')
+    RETURNING oid
+)
+INSERT INTO process_eer.dataset (
+    oid,
+    dataset_name,
+    version
+)
+SELECT
+    oid,
+    'Example Dataset',
+    'v1'
+FROM new_object;
 ```
 
-因此：
+以上為操作示例。
 
-```text
-Dataset
-↔
-Model
-```
+透過 RETURNING oid 取得新增物件的識別碼，
+再將相同的 OID 寫入 Dataset。
 
-可以透過：
-
-```text
-AnalysisRun
-```
-
-形成多對多關係。
-
-每一筆 AnalysisRun 保存：
-
-```text
-哪一份 Dataset
-+
-哪一個 Model
-+
-哪一個 Threshold
-+
-什麼時間執行
-+
-執行狀態
-```
-
----
-
-## JOIN 驗證
-
-使用：
+### 11. JOIN 驗證資料關係
 
 ```sql
 SELECT
     r.oid AS run_oid,
     d.dataset_name,
     m.model_name,
-    m.algorithm,
     r.threshold,
-    r.status,
-    r.run_time
-FROM analysis_run r
-JOIN dataset d
+    r.run_time,
+    r.status
+FROM process_eer.analysis_run AS r
+JOIN process_eer.dataset AS d
     ON r.dataset_oid = d.oid
-JOIN model m
-    ON r.model_oid = m.oid;
+JOIN process_eer.model AS m
+    ON r.model_oid = m.oid
+ORDER BY r.run_time DESC;
 ```
 
-成功取得：
+透過 JOIN，可以同時取得：
 
-```text
-run_oid = 3
-dataset_name = AI4I 2020
-model_name = AI4I Failure Predictor
-algorithm = Logistic Regression
-threshold = 0.5000
-status = completed
-```
+- 分析執行編號。
+- 資料集名稱。
+- 模型名稱。
+- 分類門檻值。
+- 執行時間。
+- 執行狀態。
 
-確認：
+### 12. AI Gen Data
 
-```text
-Dataset
-↔
-AnalysisRun
-↔
-Model
-```
-
-關聯正確。
-
----
-
-## `process_eer.sql`
-
-建立：
+使用 AI 協助建立 SQL 測試資料：
 
 ```text
 psql/process_eer.sql
-```
-
-用途：
-
-```text
-CREATE process_eer Schema
-↓
-CREATE Object
-↓
-CREATE Dataset
-↓
-CREATE Model
-↓
-CREATE AnalysisRun
-```
-
-讓 EER 結構可以被 Git 保存，而不只是存在目前 Database。
-
----
-
-## AI / Virtual Data
-
-建立：
-
-```text
 psql/process_vdata.sql
 ```
 
-目前不需要自行生成大量感測器數據。
+process_eer.sql 負責建立 Schema 及資料表。
 
-因為：
+process_vdata.sql 負責新增資料集、
+模型及分析執行測試紀錄。
 
-```text
-模型訓練 / Demo
-→ 使用 AI4I 公開 Dataset
+透過 WHERE NOT EXISTS，
+在依序重新執行測試資料腳本時，
+減少重複新增相同測試資料的情況。
 
-Database 練習
-→ 需要 Dataset / Model / Run 等 Metadata
-```
+這些測試資料主要用來驗證資料表關聯，
+並非實際機器學習模型的訓練結果。
 
-因此目前 Virtual Data 主要建立：
+### 13. Encoding
 
-```text
-Dataset
-Model
-AnalysisRun
-```
-
-作為資料庫關聯、View、API 與歷史紀錄測試資料。
-
----
-
-## 避免重複測試資料
-
-`process_vdata.sql` 使用：
-
-```sql
-WHERE NOT EXISTS (...)
-```
-
-執行流程：
-
-```text
-資料是否存在？
-↓
-是
-→ 不 INSERT
-
-否
-→ INSERT
-```
-
-重複執行腳本結果：
-
-```text
-SET
-INSERT 0 0
-INSERT 0 0
-INSERT 0 0
-```
-
-表示三筆測試資料已經存在，因此沒有再新增。
-
----
-
-## Encoding
-
-SQL File 第一行：
+在部分 SQL Script 開頭設定：
 
 ```sql
 \encoding UTF8
 ```
 
-用來指定 `psql` Client Encoding。
+確認 psql 使用 UTF-8 解讀檔案，
+並搭配編輯器的 UTF-8 檔案編碼，
+避免中文內容出現亂碼。
 
-避免系統使用 BIG5 時，遇到 UTF-8 SQL File 產生編碼錯誤。
+### 14. 本週驗收
+
+```sql
+\dt process_eer.*
+```
+
+```sql
+SELECT * FROM process_eer.object;
+```
+
+```sql
+SELECT * FROM process_eer.dataset;
+```
+
+```sql
+SELECT * FROM process_eer.model;
+```
+
+```sql
+SELECT * FROM process_eer.analysis_run;
+```
+
+透過資料表查詢及 JOIN，
+確認父類別、子類別及外鍵關係。
+
+### 15. 本週心得
+
+EER Model 可以將不同類型的資料，
+透過共同的 Object 架構進行管理。
+
+當資料集、模型及分析紀錄都具有自己的物件識別碼時，
+就可以透過外鍵將相關資料連接起來。
+
+這樣的設計也為後續重複執行實驗、
+保存不同設定及比較結果提供基礎。
 
 ---
 
-## W07 本週實作
+## W08：Schema 與 Reuse Data Views
 
-1. 建立 `process_eer` Schema。
-2. 設定 `search_path`。
-3. 建立 Object Parent Entity。
-4. 建立 Dataset。
-5. 建立 Model。
-6. 建立 AnalysisRun。
-7. 使用 Shared Primary Key。
-8. 建立 AI4I Dataset。
-9. 建立 Logistic Regression Model。
-10. 建立 AnalysisRun。
-11. 使用 JOIN 驗證關聯。
-12. 建立 `process_eer.sql`。
-13. 建立 `process_vdata.sql`。
-14. 使用 `WHERE NOT EXISTS` 避免測試資料重複。
-15. 驗證 SQL File 可重複執行。
+### 1. 學習目標
 
----
+- 了解 PostgreSQL Schema 管理方式。
+- 使用 View 整理重複查詢。
+- 計算分類下的物件數量。
+- 使用 Repository 重複利用查詢函式。
+- 建立 Root API。
 
-## W07 驗收
+### 2. Schema 查詢
 
-- [x] `process_eer` Schema 已建立
-- [x] `search_path` 可正常設定
-- [x] Object Table 已建立
-- [x] Dataset Table 已建立
-- [x] Model Table 已建立
-- [x] AnalysisRun Table 已建立
-- [x] Shared Primary Key 可正常運作
-- [x] AI4I Dataset 已建立
-- [x] Logistic Regression Model 已建立
-- [x] AnalysisRun 已建立
-- [x] Dataset / Model / Run JOIN 成功
-- [x] `process_eer.sql` 已建立
-- [x] `process_vdata.sql` 已建立
-- [x] Virtual Data Script 可重複執行
-- [x] UTF-8 Client Encoding 已設定
+查看所有 Schema：
 
----
-
-## W07 心得
-
-本週理解 EER Inheritance 如何實際轉成 Relational Database。
-
-例如：
-
-```text
-Object oid = 1
-Dataset oid = 1
+```sql
+\dn
 ```
 
-表示同一個 Entity 的不同層級資訊。
+查看指定 Schema 的資料表：
 
-子類的 `oid` 同時具有：
-
-```text
-PRIMARY KEY
-+
-FOREIGN KEY
+```sql
+\dt public.*
 ```
 
-這就是目前使用的 Shared Primary Key。
-
-另外，也更清楚 Dataset 與 Model 不應直接硬限制成單純一對多：
-
-```text
-Dataset
-↔
-Model
+```sql
+\dt process_eer.*
 ```
 
-可以透過：
+查看指定 Schema 的 View：
 
-```text
-AnalysisRun
+```sql
+\dv public.*
 ```
 
-記錄每一次實際分析。
+查看目前的 Database：
 
-這樣未來即使：
-
-```text
-相同 Dataset
-+
-相同 Model
-+
-不同 Threshold
+```sql
+SELECT current_database();
 ```
 
-仍可以保存成不同 Run。
+查看目前使用者：
 
-目前 W07 的 EER Model 是課程實作版本，已開始接近正式專題的核心資料結構，但後續仍會依完整需求、資料生命週期與實際應用情境調整。
-
----
-
-# W01～W07 目前進度摘要
-
-目前已完成：
-
-```text
-W01
-FastAPI
-↓
-W02
-PostgreSQL + SQLAlchemy + Alembic
-↓
-W03
-Web App + API
-↓
-W04
-RESTful CRUD
-↓
-W05
-Relationship + Function + View
-↓
-W06
-Authentication + JWT
-↓
-W07
-EER + Virtual Data
+```sql
+SELECT current_user;
 ```
 
-目前後端架構：
+### 3. public 與 process_eer
 
-```text
-Browser / Swagger
-↓
-FastAPI Router
-↓
-Authentication
-↓
-Schema / Repository / ORM
-↓
-PostgreSQL
-├─ public
-└─ process_eer
-```
+| Schema | 主要用途 |
+|---|---|
+| public | 課程基礎資料表、會員、分類及物件管理 |
+| process_eer | 製程異常分析平台的 EER 實作 |
 
-目前正式專題逐步形成的核心資料概念：
-
-```text
-Member
-Dataset
-Model
-AnalysisRun
-```
-
-下一階段將繼續進入 Schema 與可重複使用的 Data View，並逐步將課堂資料庫概念整合到正式的製程異常分析平台。
-
-## W08 Schema and Reuse Data Views
-
-### 1. PostgreSQL Schema
-
-本週先了解 PostgreSQL Schema 的用途。
-
-目前 `fastapi_dev` 中主要有：
-
-```text
-fastapi_dev
-├─ public
-└─ process_eer
-
-## W08 Schema and Reuse Data Views
-
-### 1. PostgreSQL Schema
-
-目前 `fastapi_dev` 主要有：
-
-```text
-fastapi_dev
-├─ public
-└─ process_eer
-```
-
-- `public`：目前主要 API、Class/Object 等資料表。
-- `process_eer`：W07 建立的 EER 練習模型。
-
-不同 Schema 可以存在同名 Table，例如：
+目前兩個 Schema 中都有名稱為 object 的資料表，
+但實際上是兩張不同的資料表。
 
 ```text
 public.object
 process_eer.object
 ```
 
-其中：
+即使兩張資料表中的 OID 數字相同，
+也不代表它們是同一個物件。
 
-- `public.object`：存放「上傳資料集、資料品質檢查、版本管理」等功能物件。
-- `process_eer.object`：EER 模型中的父類 Object，對應 Dataset、Model、AnalysisRun。
-
-### 2. 查詢 Schema 與 Table
-
-查詢非系統 Schema：
-
-```sql
-SELECT schema_name
-FROM information_schema.schemata
-WHERE schema_name NOT IN ('information_schema')
-  AND schema_name NOT LIKE 'pg_%';
-```
-
-查詢特定 Schema 中的 Table：
-
-```sql
-SELECT table_name
-FROM information_schema.tables
-WHERE table_schema = 'process_eer'
-  AND table_type = 'BASE TABLE';
-```
-
-目前 `process_eer` 包含：
-
-```text
-object
-dataset
-model
-analysis_run
-```
-
-### 3. search_path
-
-查看目前搜尋順序：
-
-```sql
-SHOW search_path;
-```
-
-設定搜尋順序：
-
-```sql
-SET search_path TO process_eer, public;
-```
-
-此時：
-
-```sql
-SELECT * FROM object;
-```
-
-會優先查詢：
-
-```text
-process_eer.object
-```
-
-如果要避免混淆，可以直接指定 Schema：
-
-```sql
-SELECT * FROM public.object;
-SELECT * FROM process_eer.object;
-```
+後續需要配合正式平台設計，
+統一物件識別或建立明確的對應關係。
 
 ### 4. 更新 vd_subclass
 
-原本 `vd_subclass` 只能取得 Parent / Child Class。
+本週在原有下層分類查詢中，
+加入各分類直接關聯的 Object 數量。
 
-本週加入：
-
-```sql
-COUNT(co.cid) AS n
-```
-
-用來表示每個 Child Class 直接關聯多少個 Object。
+查詢邏輯：
 
 ```sql
-DROP VIEW public.vd_subclass;
-
-CREATE VIEW public.vd_subclass AS
 SELECT
     p.cid AS pcid,
     p.name AS parent_name,
     c.cid,
     c.name AS child_name,
     COUNT(co.cid) AS n
-FROM public.class p
-JOIN public.inheritance i
+FROM public.class AS p
+JOIN public.inheritance AS i
     ON p.cid = i.pcid
-JOIN public.class c
+JOIN public.class AS c
     ON c.cid = i.ccid
-LEFT JOIN public.co
+LEFT JOIN public.co AS co
     ON c.cid = co.cid
 GROUP BY
     p.cid,
@@ -1982,629 +1639,549 @@ GROUP BY
     c.name;
 ```
 
-使用 `LEFT JOIN` 可以讓沒有 Object 的 Class 仍然保留，並顯示：
+其中：
+
+```sql
+COUNT(co.cid) AS n
+```
+
+表示每個 Child Class 直接關聯的物件數量。
+
+使用 LEFT JOIN 的原因是，
+即使某個分類尚未加入任何 Object，
+仍然需要顯示該分類。
+
+沒有物件時：
 
 ```text
 n = 0
 ```
 
-目前「資料管理」的 `n = 3`，對應：
+此查詢只計算直接放在該分類中的物件，
+不包含更下層目錄中的物件。
 
-```text
-上傳資料集
-資料品質檢查
-版本管理
-```
-
-重新建立 View 後重新授權：
-
-```sql
-GRANT USAGE ON SCHEMA public TO dev_user;
-GRANT SELECT ON TABLE public.vd_subclass TO dev_user;
-```
+原課程筆記已記錄 n 欄位的 View 更新方式，
+重新建立資料庫時需確認實際 View 定義是否已同步更新。
 
 ### 5. Repository Reuse
 
-新增：
+檔案：
 
 ```text
-app/repositories/subclass.py
+api/app/repositories/subclass.py
 ```
 
-將原本寫在 API Route 中的 SQL 抽成共用函式：
-
-```python
-get_subclasses_by_pcid()
-get_objects_by_cid()
-get_object_by_oid()
-```
-
-目前結構：
-
-```text
-API Route
-↓
-Repository Function
-↓
-Database View
-↓
-PostgreSQL
-```
-
-這樣不同 API 可以共用相同查詢邏輯。
-
-### 6. /api/root
-
-新增：
-
-```text
-app/api/root.py
-```
-
-`/api/root` 固定呼叫：
-
-```python
-get_subclasses_by_pcid(db, 0)
-```
-
-取得首頁第一層分類。
-
-因此：
-
-```text
-/api/root
-/api/subclass/pcid/{id}
-```
-
-可以共用同一個：
+將資料庫查詢邏輯集中至 Repository：
 
 ```python
 get_subclasses_by_pcid()
 ```
 
-### 7. vd_objectlist Reuse
-
-`public.vd_objectlist` 用來：
-
-```text
-輸入 cid
-→ 找到該 Class 底下的 Object
-```
-
-例如：
-
-```sql
-SELECT *
-FROM public.vd_objectlist
-WHERE cid = 2
-ORDER BY oid;
-```
-
-可取得：
-
-```text
-上傳資料集
-資料品質檢查
-版本管理
-```
-
-API 改為呼叫：
+依照 PCID 取得下層分類。
 
 ```python
 get_objects_by_cid()
 ```
 
-單筆 Object 詳細資料則改為：
+依照 CID 取得該分類中的物件清單。
 
 ```python
 get_object_by_oid()
 ```
 
-### 8. W08 重點
+依照 OID 取得單一物件詳細資料。
 
-1. Schema 是 Database 內的 namespace。
-2. 不同 Schema 可以存在同名 Table。
-3. `search_path` 決定未指定 Schema 時的搜尋順序。
-4. `LEFT JOIN + COUNT()` 可保留沒有 Object 的 Class。
-5. View 可整理常用查詢。
-6. Repository 可集中管理 SQL。
-7. 不同 API 可以共用相同 Repository Function，減少重複程式碼。
+### 6. Root API
 
-## W09 進階查詢：分頁、篩選、搜尋
-
-### 1. Pagination 分頁
-
-本週先從資料分頁開始，避免 API 一次回傳過多資料。
-
-SQL 使用：
-
-```sql
-LIMIT
-OFFSET
-```
-
-例如：
-
-```sql
-SELECT *
-FROM public.vd_objectlist
-WHERE cid = 2
-ORDER BY oid
-LIMIT 2
-OFFSET 0;
-```
-
-代表：
+檔案：
 
 ```text
-每頁最多 2 筆
-從第 0 筆開始
+api/app/api/root.py
 ```
 
-第二頁：
-
-```sql
-SELECT *
-FROM public.vd_objectlist
-WHERE cid = 2
-ORDER BY oid
-LIMIT 2
-OFFSET 2;
+```python
+@router.get("")
+def get_root(db: Session = Depends(get_db)):
+    return get_subclasses_by_pcid(db, 0)
 ```
 
-分頁公式：
+因為 Root 的 CID 為 0，
+所以可以直接重複使用原本的分類查詢函式。
+
+完整 API：
 
 ```text
-offset = (page - 1) × page_size
+GET /api/root
 ```
 
-例如：
+### 7. View 與 Repository 的分工
 
-```text
-page = 2
-page_size = 2
+| 元件 | 用途 |
+|---|---|
+| View | 整理資料庫中的關聯及查詢結果 |
+| Repository | 管理 Python 資料庫操作 |
+| Router | 接收 API 請求及參數 |
+| FastAPI | 回傳 JSON Response |
 
-offset = (2 - 1) × 2
-       = 2
-```
+### 8. 本週心得
+
+Reuse 的概念不只應用在資料庫物件，
+也可以應用在 Python 程式中。
+
+例如 Root API 和 Subclass API 都需要查詢子目錄，
+因此可以共用 get_subclasses_by_pcid()，
+不需要在不同的 Router 重複撰寫相同 SQL。
 
 ---
 
-### 2. Repository 加入分頁參數
+## W09：進階查詢、分頁、篩選與搜尋
 
-修改：
+### 1. 學習目標
 
-```text
-app/repositories/subclass.py
+- 使用 LIMIT 與 OFFSET 進行分頁。
+- 使用 Query Parameters 傳遞查詢條件。
+- 使用 WHERE 進行篩選。
+- 使用 ILIKE 進行關鍵字搜尋。
+- 使用 SQL Parameter Binding。
+
+### 2. Pagination（分頁）
+
+當資料筆數增加時，
+一次回傳全部資料可能增加資料傳輸及前端顯示負擔。
+
+因此，透過 LIMIT 與 OFFSET，
+每次只取得指定範圍的資料。
+
+```sql
+SELECT *
+FROM public.vd_objectlist
+WHERE cid = 2
+ORDER BY oid
+LIMIT 10
+OFFSET 0;
 ```
 
-`get_objects_by_cid()` 加入：
+| SQL | 功能 |
+|---|---|
+| ORDER BY | 指定資料排列順序 |
+| LIMIT | 限制回傳筆數 |
+| OFFSET | 略過前面指定筆數 |
 
-```python
-page
-page_size
-```
-
-並計算：
+### 3. OFFSET 計算方式
 
 ```python
 offset = (page - 1) * page_size
 ```
 
-SQL 加入：
+假設每頁顯示 10 筆：
 
-```sql
-LIMIT :page_size
-OFFSET :offset
-```
+| Page | Page Size | Offset | 資料範圍 |
+|---|---|---|---|
+| 1 | 10 | 0 | 1～10 |
+| 2 | 10 | 10 | 11～20 |
+| 3 | 10 | 20 | 21～30 |
 
-讓 Repository 可以依照 API 傳入的頁碼與每頁筆數查詢資料。
-
----
-
-### 3. FastAPI Query Parameter
-
-修改：
-
-```text
-GET /api/subclass/objectlist/cid/{id}
-```
-
-加入：
-
-```python
-page
-page_size
-```
-
-例如：
-
-```text
-/api/subclass/objectlist/cid/2?page=1&page_size=2
-```
-
-代表：
-
-```text
-cid = 2
-第 1 頁
-每頁 2 筆
-```
-
-不輸入參數時使用預設值：
-
-```text
-page = 1
-page_size = 2
-```
-
----
-
-### 4. Query Parameter 驗證
-
-使用 FastAPI `Query`：
+### 4. FastAPI Query Parameters
 
 ```python
 page: int = Query(1, ge=1)
+
 page_size: int = Query(2, ge=1, le=100)
 ```
 
-其中：
+| 設定 | 說明 |
+|---|---|
+| 1 | page 預設從第 1 頁開始 |
+| 2 | 目前課程範例預設每頁 2 筆 |
+| ge=1 | 不得小於 1 |
+| le=100 | 不得大於 100 |
+
+API 呼叫範例：
 
 ```text
-ge = greater than or equal
-le = less than or equal
+GET /api/subclass/objectlist/cid/2?page=1&page_size=10
 ```
 
-限制：
+當輸入不符合限制的參數時，
+FastAPI 會進行資料驗證並回傳 422。
+
+### 5. Filtering（篩選）
+
+透過 class_name 指定分類名稱。
+
+```sql
+SELECT *
+FROM public.vd_objectlist
+WHERE cid = 2
+AND class_name = '資料管理'
+ORDER BY oid;
+```
+
+API 範例：
 
 ```text
-page >= 1
-1 <= page_size <= 100
+GET /api/subclass/objectlist/cid/2?class_name=資料管理
 ```
 
-避免 `page = 0` 或負數等不合理輸入進入 SQL 查詢。
+### 6. Search（搜尋）
 
----
+使用 PostgreSQL ILIKE 進行不區分大小寫的搜尋。
 
-### 5. Filter 篩選
+```sql
+SELECT *
+FROM public.vd_objectlist
+WHERE object_title ILIKE '%資料%';
+```
 
-新增可選參數：
+百分比符號 `%` 表示可以包含任意長度的字元。
+
+API 範例：
+
+```text
+GET /api/subclass/objectlist/cid/2?search=資料
+```
+
+### 7. Parameter Binding
+
+透過 SQLAlchemy 的參數綁定方式傳遞資料。
 
 ```python
-class_name: str | None = None
+sql = """
+    SELECT *
+    FROM public.vd_objectlist
+    WHERE cid = :cid
+    ORDER BY oid
+    LIMIT :page_size
+    OFFSET :offset
+"""
+
+params = {
+    "cid": cid,
+    "page_size": page_size,
+    "offset": offset
+}
+
+result = db.execute(text(sql), params)
+
+return result.mappings().all()
 ```
 
-如果有輸入 `class_name`，Repository 動態加入：
+將 SQL 指令與查詢值分開傳遞，
+避免直接將使用者輸入的內容拼接成 SQL 指令。
 
-```sql
-AND class_name = :class_name
-```
+### 8. 分頁、篩選及搜尋整合
 
-例如：
+API 設計範例：
 
 ```text
-class_name = 資料管理
+GET /api/subclass/objectlist/cid/2?page=1&page_size=10&class_name=資料管理&search=資料
 ```
 
-代表只取得符合「資料管理」的資料。
+執行流程：
 
-沒有輸入 `class_name` 時，則不加入此篩選條件。
+```text
+取得 Query Parameters
+    ↓
+驗證 page 與 page_size
+    ↓
+計算 OFFSET
+    ↓
+加入篩選及搜尋條件
+    ↓
+執行 SQL
+    ↓
+回傳指定範圍的資料
+```
+
+### 9. 本週心得
+
+分頁功能可以應用在後續的 CSV 資料預覽、
+資料集清單及實驗歷史紀錄。
+
+透過後端控制每次回傳的資料量，
+讓前端不需要一次取得全部資料再進行分頁。
 
 ---
 
-### 6. Search 搜尋
+## W10：錯誤處理、Logging 與 Middleware
 
-新增：
+### 1. 學習目標
+
+- 統一 API 錯誤回傳格式。
+- 了解 Middleware 的執行流程。
+- 建立 Request ID。
+- 建立 API Session。
+- 將 API 操作紀錄保存至 PostgreSQL。
+- 使用 SQL 分析錯誤及 API 執行時間。
+
+### 2. Exception Handling
+
+常見 HTTP Status Code：
+
+| Code | 說明 |
+|---|---|
+| 200 | Request 成功 |
+| 401 | 未通過身分驗證 |
+| 403 | 沒有操作權限 |
+| 404 | 找不到指定資源 |
+| 422 | Request 資料驗證失敗 |
+| 500 | 伺服器內部錯誤 |
+
+建立共用錯誤回傳格式：
 
 ```python
-search: str | None = None
+def error_response(
+    request: Request,
+    status: int,
+    code: str,
+    message: str
+):
+    request.state.error_code = code
+    request.state.error_message = message
+
+    return JSONResponse(
+        status_code=status,
+        content={
+            "success": False,
+            "error": {
+                "code": code,
+                "message": message
+            }
+        }
+    )
 ```
 
-SQL 使用 PostgreSQL：
-
-```sql
-ILIKE
-```
-
-進行不分大小寫的模糊搜尋：
-
-```sql
-AND object_title ILIKE :search
-```
-
-Python 將搜尋字串轉成：
-
-```python
-params["search"] = f"%{search}%"
-```
-
-例如：
-
-```text
-search = 資料
-```
-
-等同搜尋：
-
-```sql
-ILIKE '%資料%'
-```
-
-可取得：
-
-```text
-上傳資料集
-資料品質檢查
-```
-
-搜尋：
-
-```text
-search = 版本
-```
-
-可取得：
-
-```text
-版本管理
-```
-
-搜尋不存在的關鍵字則回傳：
-
-```json
-[]
-```
-
----
-
-### 7. Pagination + Filter + Search
-
-目前 API 已可同時接受：
-
-```text
-page
-page_size
-class_name
-search
-```
-
-例如：
-
-```text
-GET /api/subclass/objectlist/cid/2
-?page=1
-&page_size=10
-&class_name=資料管理
-&search=資料
-```
-
-流程：
-
-```text
-HTTP Request
-↓
-FastAPI Query Parameters
-↓
-Repository
-↓
-建立 SQL 條件
-↓
-PostgreSQL
-↓
-回傳 JSON
-```
-
----
-
-### 8. W09 重點
-
-1. `LIMIT`：限制回傳筆數。
-2. `OFFSET`：跳過前面的資料。
-3. `page` 與 `page_size` 可以實作分頁。
-4. FastAPI Query Parameter 可以接收查詢條件。
-5. `Query(..., ge=, le=)` 可以驗證輸入範圍。
-6. Filter 使用精確條件，例如 `class_name = ...`。
-7. Search 使用 `ILIKE` 進行模糊搜尋。
-8. Pagination、Filter、Search 可以組合使用。
-
-## W10 錯誤處理、Logging、Middleware
-
-### 1. Exception Handling
-
-加入統一錯誤回應格式：
+錯誤回傳範例：
 
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "HTTP_404",
-    "message": "Not Found"
-  }
+    "success": false,
+    "error": {
+        "code": "VALIDATION_ERROR",
+        "message": "請求參數驗證失敗"
+    }
 }
 ```
 
-目前處理：
+讓前端可以使用一致的方式處理錯誤內容。
 
-```text
-401 / 404 → HTTP Exception
-422       → VALIDATION_ERROR
-500       → INTERNAL_ERROR
-```
+### 3. Middleware
 
-使用 `request.state` 暫存：
+Middleware 可以在 Request 進入 API 前，
+以及 Response 回傳前執行共用處理。
 
-```python
-request.state.error_code
-request.state.error_message
-```
-
-讓 Middleware 後續可將錯誤資訊寫入 Log。
-
----
-
-### 2. Middleware 與 Request ID
-
-Middleware 會攔截每一個 HTTP Request：
+主要執行流程：
 
 ```text
 Request
-↓
-產生 request_id
-↓
+    ↓
+Middleware
+    ↓
+建立 Request ID
+    ↓
+取得 Session ID
+    ↓
 執行 API
-↓
-取得 status_code / duration
-↓
-建立 Log
-↓
+    ↓
+取得 Response
+    ↓
+計算執行時間
+    ↓
+安排背景紀錄
+    ↓
 Response
 ```
 
-每次 Request 使用：
+### 4. Request ID
+
+每一次 Request 都會產生新的 UUID。
 
 ```python
 request.state.request_id = uuid.uuid4()
 ```
 
-並在 Response Header 加入：
-
-```text
-X-Request-ID
-```
-
-每次 Request 的 `request_id` 都不同。
-
----
-
-### 3. PostgreSQL API Logging
-
-建立：
-
-```text
-public.api_logs
-```
-
-主要欄位：
-
-```text
-id
-created_at
-session_id
-request_id
-method
-path
-status_code
-duration_ms
-error_code
-message
-```
-
-FastAPI 透過 `save_log()` 將 Middleware 收集的資料寫入 PostgreSQL。
-
-SQL 使用 Parameterized Query：
-
-```sql
-VALUES (%s, %s, ...)
-```
-
-避免直接使用字串組合 SQL。
-
----
-
-### 4. Background Logging
-
-將 `save_log()` 改為 async：
+將 Request ID 加入 Response Header。
 
 ```python
-async def save_log(data):
+response.headers["X-Request-ID"] = str(
+    request.state.request_id
+)
 ```
 
-並使用：
+當 API 發生問題時，
+可以透過 Request ID 尋找對應的 Log。
+
+### 5. Session ID
+
+從 Cookie 取得目前的 Session ID：
 
 ```python
-psycopg.AsyncConnection.connect()
+session_id = request.cookies.get("api_session")
 ```
 
-Middleware 使用 `BackgroundTasks`：
+如果沒有 Session ID，則建立新的 UUID。
 
 ```python
-tasks.add_task(save_log, log_data)
+if session_id is None:
+    session_id = str(uuid.uuid4())
 ```
 
-讓 Log 在 Response 後執行，減少 Logging 對 API 回應時間的影響。
+將 Session ID 儲存至 Cookie：
 
----
+```python
+response.set_cookie(
+    key="api_session",
+    value=session_id,
+    httponly=True,
+    samesite="lax"
+)
+```
 
-### 5. Session Tracking
+Request ID 與 Session ID 的差異：
 
-建立：
+| 識別碼 | 用途 |
+|---|---|
+| Request ID | 識別單一次 HTTP Request |
+| Session ID | 識別同一個瀏覽器工作階段 |
+| Member ID | 識別平台會員 |
+
+api_session 主要用於操作紀錄追蹤，
+不等同於 JWT Access Token。
+
+### 6. API 執行時間
+
+```python
+start = time.perf_counter()
+```
+
+執行 API：
+
+```python
+response = await call_next(request)
+```
+
+計算經過時間：
+
+```python
+duration = (time.perf_counter() - start) * 1000
+```
+
+將秒數轉換成毫秒，
+用來觀察 API 的執行時間。
+
+### 7. PostgreSQL API Logging
+
+使用以下資料表：
 
 ```text
 public.api_sessions
+public.api_logs
 ```
 
-主要欄位：
+api_sessions 主要記錄：
+
+- Session ID
+- Member ID
+- IP
+- Last Seen Time
+
+api_logs 主要記錄：
+
+- Session ID
+- Request ID
+- HTTP Method
+- Request Path
+- Status Code
+- Duration
+- Error Code
+- Message
+
+資料關係：
 
 ```text
-id
-mid
-ip
-started_at
-last_seen_at
-ended_at
+Member
+    1
+    │
+    N
+API Session
+    1
+    │
+    N
+API Log
 ```
 
-瀏覽器使用：
+一位會員可以具有多次 Session，
+一個 Session 可以包含多筆 Request 紀錄。
+
+尚未登入的 Session 可以沒有對應的 Member ID。
+
+### 8. Background Logging
+
+檔案：
 
 ```text
-api_session
+api/app/logging_db.py
 ```
 
-HttpOnly Cookie 保存 Session UUID。
-
-同一個瀏覽器：
-
-```text
-session_id → 相同
-request_id → 每次不同
-```
-
-`api_sessions` 與 `api_logs` 為：
-
-```text
-1 : N
-```
-
----
-
-### 6. Session 與登入會員
-
-JWT 驗證成功後：
+使用 BackgroundTasks：
 
 ```python
-request.state.member_id = member_id
+tasks = BackgroundTasks()
+
+tasks.add_task(
+    save_session,
+    session_id,
+    client_ip,
+    request.state.member_id
+)
+
+tasks.add_task(
+    save_log,
+    log_data
+)
+
+response.background = tasks
 ```
 
-並寫入：
+先安排 Session 保存，
+再安排 API Log 寫入。
 
-```text
-api_sessions.mid
-```
+透過背景工作，
+讓紀錄操作可以在送出 Response 後執行。
 
-公開 API 沒有 member id，因此使用：
+### 9. Session 更新
+
+使用 PostgreSQL ON CONFLICT，
+避免同一個 Session 重複新增資料。
 
 ```sql
-mid = COALESCE(EXCLUDED.mid, api_sessions.mid)
+INSERT INTO public.api_sessions (
+    id,
+    mid,
+    ip
+)
+VALUES (%s, %s, %s)
+ON CONFLICT (id)
+DO UPDATE SET
+    mid = COALESCE(
+        EXCLUDED.mid,
+        api_sessions.mid
+    ),
+    last_seen_at = NOW();
 ```
 
-避免公開 API 將已登入 Session 的 `mid` 覆蓋為 `NULL`。
+以上為 psycopg 使用的參數化 SQL。
 
----
+| 關鍵字 | 用途 |
+|---|---|
+| ON CONFLICT | 發生唯一性衝突時進行指定處理 |
+| EXCLUDED | 本次原本準備新增的資料 |
+| COALESCE | 取得第一個非 NULL 的值 |
+| NOW() | 取得目前交易時間 |
 
-### 7. Log 查詢
+### 10. API Log 查詢
 
-最近 API 紀錄：
+查詢最近 20 筆 API 紀錄：
 
 ```sql
 SELECT *
@@ -2613,7 +2190,7 @@ ORDER BY created_at DESC
 LIMIT 20;
 ```
 
-錯誤紀錄：
+查詢錯誤紀錄：
 
 ```sql
 SELECT *
@@ -2622,36 +2199,265 @@ WHERE status_code >= 400
 ORDER BY created_at DESC;
 ```
 
-統計錯誤次數：
+統計各 API 的錯誤次數：
 
 ```sql
-SELECT path, status_code, COUNT(*) AS error_count
+SELECT
+    path,
+    status_code,
+    COUNT(*) AS error_count
 FROM public.api_logs
 WHERE status_code >= 400
 GROUP BY path, status_code
 ORDER BY error_count DESC;
 ```
 
-平均執行時間：
+統計 API 平均執行時間：
 
 ```sql
 SELECT
     path,
     COUNT(*) AS requests,
-    ROUND(AVG(duration_ms)::numeric, 2) AS avg_ms
+    ROUND(
+        AVG(duration_ms)::numeric,
+        2
+    ) AS avg_ms
 FROM public.api_logs
 GROUP BY path
 ORDER BY avg_ms DESC;
 ```
 
+### 11. 本週驗收
+
+- API 能回傳統一格式的錯誤訊息。
+- 每一次 Request 具有 Request ID。
+- 可以透過 Session ID 追蹤不同 API Request。
+- PostgreSQL 可以保存 API Session 及 Log。
+- 可以查詢錯誤次數及平均執行時間。
+
+### 12. 本週心得
+
+Middleware 可以將多個 API 都需要執行的工作集中管理，
+例如產生 Request ID、計算執行時間及建立操作紀錄。
+
+當平台出現問題時，
+除了查看終端機的錯誤訊息，
+也可以透過 PostgreSQL 中保存的 Log，
+進一步確認發生問題的 API 及時間。
+
 ---
 
-### 8. W10 重點
+## W11：專案本機執行環境與部署準備
 
-- Exception Handler：統一錯誤回應。
-- Middleware：集中處理 Request Tracking。
-- Request ID：識別單一 Request。
-- Session ID：識別同一瀏覽器工作階段。
-- `api_sessions` 與 `api_logs` 為 1:N。
-- BackgroundTasks 用於 Response 後寫入 Log。
-- Log 不應記錄 JWT、Password、Cookie 等敏感資訊。
+### 1. 學習目標
+
+- 整理目前專案執行環境。
+- 確認 Python 套件管理方式。
+- 確認 PostgreSQL 資料庫連線。
+- 使用環境變數管理應用程式設定。
+- 簡化 FastAPI 啟動流程。
+- 為後續 WEB 與 DB 整合做準備。
+
+### 2. 本機執行環境
+
+| 項目 | 使用技術 |
+|---|---|
+| Operating System | Windows 11 |
+| Programming Language | Python 3.12 |
+| Virtual Environment | venv |
+| Backend Framework | FastAPI |
+| ASGI Server | Uvicorn |
+| Database | PostgreSQL 16 |
+| ORM | SQLAlchemy |
+| Database Driver | psycopg |
+| Development Tool | VS Code |
+
+目前專案採用本機執行方式，
+尚未導入 Docker 容器化部署。
+
+### 3. Python Virtual Environment
+
+建立虛擬環境：
+
+```powershell
+python -m venv venv
+```
+
+安裝套件：
+
+```powershell
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+查看目前虛擬環境的 Python 版本：
+
+```powershell
+.\venv\Scripts\python.exe --version
+```
+
+查看已安裝套件：
+
+```powershell
+.\venv\Scripts\python.exe -m pip list
+```
+
+直接指定虛擬環境中的 Python，
+可以在尚未執行 Activate.ps1 的情況下使用該環境。
+
+### 4. Environment Variables
+
+透過 python-dotenv 載入環境變數。
+
+```python
+import os
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+DATABASE_URL = os.getenv("DATABASE_URL")
+```
+
+DB 專案使用的環境變數包含：
+
+| 環境變數 | 用途 |
+|---|---|
+| DATABASE_URL | PostgreSQL 連線資訊 |
+| JWT_SECRET_KEY | JWT 簽章與驗證金鑰 |
+| ACCESS_TOKEN_EXPIRE_SECONDS | Token 有效時間 |
+
+將程式與環境設定分開管理，
+更換電腦或資料庫環境時，
+可以調整設定而不需要直接修改程式內容。
+
+### 5. 使用 run.bat 啟動後端
+
+進入 DB/api 目錄：
+
+```powershell
+cd api
+```
+
+執行：
+
+```powershell
+.\run.bat
+```
+
+run.bat 透過 %~dp0 找到批次檔所在位置，
+並使用該專案 venv 中的 Python 啟動 Uvicorn。
+
+當終端機出現：
+
+```text
+Application startup complete.
+```
+
+代表 FastAPI 已完成應用程式啟動。
+
+### 6. PostgreSQL 連線確認
+
+查看目前 Database：
+
+```sql
+SELECT current_database();
+```
+
+查看目前資料庫使用者：
+
+```sql
+SELECT current_user;
+```
+
+查看資料庫角色：
+
+```sql
+\du
+```
+
+查看會員資料表：
+
+```sql
+\d public.member
+```
+
+查看會員資料表權限：
+
+```sql
+\dp public.member
+```
+
+查看專題 Schema：
+
+```sql
+\dt process_eer.*
+```
+
+### 7. 最小權限原則
+
+本專案將資料庫管理者與一般應用程式帳號分開。
+
+| Role | 用途 |
+|---|---|
+| postgres | 資料庫管理及權限設定 |
+| dev_user | 應用程式資料操作 |
+
+常見資料庫權限：
+
+| Privilege | 用途 |
+|---|---|
+| SELECT | 查詢資料 |
+| INSERT | 新增資料 |
+| UPDATE | 更新資料 |
+| DELETE | 刪除資料 |
+| USAGE | 使用指定 Schema 等物件 |
+
+根據 API 實際功能需求，
+只授予必要的資料庫操作權限。
+
+### 8. Git 版本管理
+
+透過 .gitignore 排除以下檔案：
+
+```gitignore
+venv/
+__pycache__/
+.env
+```
+
+| 項目 | 排除原因 |
+|---|---|
+| venv | 可透過 requirements.txt 重新建立 |
+| __pycache__ | Python 自動產生的快取 |
+| .env | 包含資料庫連線及金鑰等設定 |
+
+確認 .env 是否受到 Git 忽略：
+
+```powershell
+git check-ignore -v api/.env
+```
+
+以上指令從 DB Repository 根目錄執行。
+
+### 9. 本週驗收
+
+- DB 可以透過 run.bat 啟動。
+- FastAPI 可以正常載入 app.main:app。
+- Python 虛擬環境可以正常執行。
+- PostgreSQL 可以正常連線及查詢。
+- 應用程式可以讀取環境變數。
+- Git 版本管理排除 .env。
+
+### 10. 本週心得
+
+透過整理專案執行環境，
+我進一步了解 Python venv、FastAPI、Uvicorn、
+SQLAlchemy 與 PostgreSQL 之間的分工。
+
+在實際開發過程中，也發現啟動方式、
+套件版本、環境變數及資料庫權限，
+都會影響系統能否正常運作。
+
+因此，除了完成功能之外，
+也需要建立清楚的環境設定及啟動流程，
+方便後續進行前後端整合與其他電腦的環境重建。

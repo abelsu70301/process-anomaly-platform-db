@@ -1,10 +1,26 @@
 # AI 使用與問題排查紀錄
 
-本文件記錄資料庫系統課程與專案開發過程中，實際使用 AI 協助修改程式、分析錯誤與排查問題的紀錄。
+本文件記錄製程異常分析平台（Process Anomaly Platform）在資料庫與後端開發過程中，使用 AI 輔助學習、程式設計、錯誤排查及系統架構規劃的過程。
 
-AI 提供的建議不直接視為正確答案，所有修改仍會透過 Terminal、PostgreSQL、Swagger、Browser 或實際程式執行結果進行驗證。
+開發過程以課堂教材為基礎，透過 AI 協助理解程式邏輯、分析錯誤訊息及整理實作方向，再由自己進行程式修改、操作測試及結果確認。
 
-`.env`、密碼、Token、Secret Key 與其他敏感資料不提供給 AI，也不納入 Git。
+## AI 使用方式
+
+- 協助理解課堂教材與程式執行流程。
+- 協助分析 Terminal、Uvicorn 與 PostgreSQL 錯誤訊息。
+- 協助理解資料表設計與資料之間的關聯。
+- 協助將課堂範例調整為符合專案需求的功能。
+- 協助檢查 API、SQL 與資料庫實際執行結果。
+- 協助整理開發文件與後續改善方向。
+
+## 開發原則
+
+1. 優先使用課堂教授的技術與設計方式。
+2. 依照平台需求選擇適合的功能進行實作。
+3. 理解 AI 提供的程式碼後再進行修改。
+4. 透過實際執行結果確認修改是否正確。
+5. 尚未實作的功能不列入已完成項目。
+6. 不將密碼、Token、Secret Key 等敏感資訊放入 Git Repository。
 
 ---
 
@@ -14,27 +30,33 @@ AI 提供的建議不直接視為正確答案，所有修改仍會透過 Termina
 
 #### 問題
 
-執行：
+執行虛擬環境啟動指令：
 
 ```powershell
 .\venv\Scripts\Activate.ps1
 ```
 
-時，因 PowerShell Execution Policy 無法執行腳本。
+出現 PowerShell Execution Policy 限制，無法執行指令碼。
 
 #### AI 協助
 
-使用：
+協助確認問題來自 PowerShell 的指令碼執行政策，並說明不同 Scope 的影響範圍。
+
+使用以下指令暫時調整目前 PowerShell 工作階段：
 
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 ```
 
-只針對目前 PowerShell 工作階段暫時允許執行腳本。
+重新執行：
 
-#### 結果
+```powershell
+.\venv\Scripts\Activate.ps1
+```
 
-重新執行 `Activate.ps1` 後 Terminal 出現：
+#### 驗證結果
+
+Terminal 出現：
 
 ```text
 (venv)
@@ -42,35 +64,33 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 
 確認虛擬環境成功啟動。
 
----
-
 ### 2. 移動專案後 venv 路徑異常
 
 #### 問題
 
-專案資料夾移動後，原本 venv 執行 pip 時出現路徑錯誤。
+移動專案資料夾後，原本虛擬環境執行 pip 時出現路徑錯誤。
 
 #### AI 協助
 
-刪除舊 venv，在目前專案位置重新建立：
+說明虛擬環境內部分檔案會記錄原本的 Python 執行路徑，因此移動專案後可能無法正常使用。
+
+在目前專案位置重新建立虛擬環境：
 
 ```powershell
 python -m venv venv
 ```
 
-再重新安裝套件。
+重新啟動虛擬環境並安裝所需套件。
 
-#### 結果
+#### 驗證結果
 
-使用：
+使用以下指令確認套件安裝位置：
 
 ```powershell
 python -m pip show fastapi
 ```
 
-確認 FastAPI 安裝於目前專案的 venv。
-
----
+確認 FastAPI 安裝於目前專案的虛擬環境。
 
 ### 3. Uvicorn 啟動指令格式錯誤
 
@@ -78,7 +98,7 @@ python -m pip show fastapi
 
 第一次啟動 FastAPI 時使用：
 
-```text
+```powershell
 uvicorn app.main.app --reload
 ```
 
@@ -86,7 +106,7 @@ uvicorn app.main.app --reload
 
 #### AI 協助
 
-確認 Uvicorn 啟動格式應為：
+說明 Uvicorn 的啟動格式為：
 
 ```text
 <module>:<attribute>
@@ -98,15 +118,19 @@ uvicorn app.main.app --reload
 uvicorn app.main:app --reload
 ```
 
-#### 結果
+其中：
 
-FastAPI 可正常啟動，並成功開啟 API 文件。
+- `app.main`：Python Module。
+- `app`：main.py 中建立的 FastAPI Instance。
+- `--reload`：程式修改後自動重新載入。
 
----
+#### 驗證結果
+
+FastAPI 成功啟動，並可開啟 Swagger UI。
 
 ### 4. API 與資料驗證測試
 
-建立：
+透過課堂範例建立：
 
 ```text
 GET /health
@@ -114,267 +138,278 @@ GET /version
 POST /items
 ```
 
-使用 Swagger UI 實際測試 Request / Response。
+使用 Swagger UI 測試正常及錯誤輸入，觀察 Request 與 Response。
 
-正常資料可取得成功回應，錯誤輸入可觀察到 FastAPI / Pydantic 的資料驗證錯誤。
+透過 AI 協助理解 FastAPI 如何搭配 Pydantic 進行資料型別及欄位驗證。
+
+### W01 學習心得
+
+本週了解 Python 虛擬環境、FastAPI、Uvicorn 與 Git 的基本用途。
+
+遇到程式無法啟動時，需要先確認目前目錄、Python 執行環境、套件位置及啟動指令，再判斷是否為程式本身的問題。
 
 ---
 
-## W02：PostgreSQL 與 SQLAlchemy
+## W02：PostgreSQL、SQLAlchemy 與 Alembic
 
-### 1. `is_archived` 在直接 INSERT 時沒有預設值
+### 1. ORM 預設值與資料庫預設值不同
 
 #### 問題
 
-`Note` ORM Model 已設定：
+在 Note ORM Model 中已設定：
 
 ```python
 default=False
 ```
 
-但直接使用 PostgreSQL INSERT 時仍需要指定 `is_archived`。
+但直接透過 PostgreSQL 執行 INSERT 時，仍需要提供 `is_archived` 欄位。
 
 #### AI 協助
 
-檢查 ORM Model 與 PostgreSQL 實際 Table Schema，確認：
+協助比較 SQLAlchemy Model 與 PostgreSQL 實際 Table Schema。
 
-```text
-Python / SQLAlchemy default
-≠
-PostgreSQL server_default
-```
+了解到：
 
-#### 結果
+| 設定 | 作用位置 |
+|---|---|
+| default | SQLAlchemy 執行新增資料時 |
+| server_default | 資料庫端的預設值 |
 
-在 SQL INSERT 中明確加入：
+Python ORM 中設定的預設值，不一定會成為 PostgreSQL 的欄位預設值。
 
-```text
+#### 處理方式
+
+在直接執行 SQL INSERT 時明確提供：
+
+```sql
 is_archived = false
 ```
 
-後成功新增資料。
+#### 驗證結果
 
----
+成功新增測試資料。
 
-### 2. 確認測試資料是否真的寫入 PostgreSQL
+### 2. 確認測試資料是否寫入 PostgreSQL
 
 #### 問題
 
-程式沒有報錯，但仍需要確認資料是否真的存在 Database。
+Python 程式執行後沒有出現錯誤，但仍需要確認資料是否真正寫入資料庫。
 
 #### AI 協助
 
-直接使用：
+使用 PostgreSQL 直接查詢：
 
 ```sql
 SELECT * FROM notes;
 ```
 
-檢查實際資料。
-
-#### 結果
+#### 驗證結果
 
 成功查詢到三筆 W02 測試資料。
 
----
-
-### 3. 確認 FastAPI 是否真的讀取 PostgreSQL
+### 3. 確認 FastAPI 是否讀取 PostgreSQL
 
 #### 問題
 
-SQL 查詢成功後，還需要確認 API 是否真的透過 PostgreSQL 取得資料。
+資料庫中已有測試資料，需要確認 FastAPI 是否透過資料庫連線取得對應資料。
 
 #### AI 協助
 
-使用 Swagger 測試：
+使用 Swagger UI 測試當時建立的 API：
 
 ```text
 GET /api/note/2
 ```
 
-#### 結果
+並將 API 回傳結果與 PostgreSQL 查詢結果進行比對。
 
-成功回傳：
+#### 驗證結果
+
+API 回傳：
 
 ```text
 200 OK
 ```
 
-並取得 PostgreSQL 中的 Note 資料。
-
----
+並取得資料庫中的 Note 資料。
 
 ### 4. Alembic Migration 與 Database 狀態確認
 
 #### 問題
 
-專案中已有 Migration File，但需要確認 Database 是否真的套用相同結構。
+專案中已有 Migration File，但需要確認資料庫是否真正套用對應的結構。
 
 #### AI 協助
 
-分別確認：
+協助區分：
 
-```text
-Migration File 是否存在
-Migration 是否執行
-Database Schema 是否更新
+- ORM Model：定義 Python 對應的資料結構。
+- Migration File：記錄資料庫結構的變更。
+- Database Schema：資料庫目前實際存在的結構。
+
+使用以下指令協助檢查：
+
+```powershell
+alembic current
+alembic history
 ```
 
-#### 結果
+並透過 PostgreSQL 查看資料表結構：
 
-透過 PostgreSQL Table Structure 與 Alembic 紀錄確認目前資料庫狀態。
+```sql
+\d notes
+\d users
+```
+
+#### 驗證結果
+
+透過 Migration 紀錄與 PostgreSQL Table Structure 確認資料庫狀態。
+
+### W02 學習心得
+
+本週了解 ORM Model、Migration 與實際資料庫之間的關係。
+
+修改 Python Model 後，仍需要確認資料庫結構是否同步更新，並透過 SQL 查詢及 API 測試確認資料是否正確。
 
 ---
 
-## W03：FastAPI 同時提供 Web App 與 API
+## W03：FastAPI、StaticFiles 與 Web App
 
-### 1. `run.bat` Python / Uvicorn 路徑問題
+### 1. run.bat 的 Python 與 Uvicorn 路徑問題
 
 #### 問題
 
-原本啟動方式可能使用到錯誤 Python 或失效的 Uvicorn Launcher。
+透過批次檔啟動 FastAPI 時，可能因執行目錄或 Python 環境不同而找不到 Uvicorn。
 
 #### AI 協助
 
-改為直接指定專案 venv Python：
+協助檢查：
 
-```bat
-"%~dp0venv\Scripts\python.exe" -m uvicorn app.main:app --host 0.0.0.0 --port 7777 --reload
-```
+- run.bat 所在位置。
+- 目前 Terminal 執行目錄。
+- 虛擬環境位置。
+- Uvicorn 安裝位置。
+- FastAPI Module 路徑。
 
-#### 結果
+#### 處理方式
 
-使用：
+從 DB 專案的 API 目錄執行：
 
 ```powershell
+cd api
 .\run.bat
 ```
 
-可以正常啟動 FastAPI。
+#### 驗證結果
 
----
+FastAPI 可透過批次檔啟動。
 
 ### 2. StaticFiles 設定後首頁仍顯示 Hello World
 
 #### 問題
 
-加入 StaticFiles 後，開啟 `/` 仍顯示原本的 FastAPI Hello World。
+加入 StaticFiles 後，開啟首頁仍然顯示原本的 Hello World API 回傳內容。
 
 #### AI 協助
 
-檢查 `main.py` 後發現原本仍存在：
+協助檢查 FastAPI Route 的註冊順序，以及原本首頁 API 是否與靜態網站使用相同路徑。
+
+原本存在：
 
 ```python
 @app.get("/")
 ```
 
-首頁 Route。
-
-移除後改由：
+而 StaticFiles 同樣使用根路徑：
 
 ```python
 app.mount(
     "/",
-    StaticFiles(directory=PUBLIC_DIRECTORY, html=True),
-    name="web"
+    StaticFiles(directory=site_dir, html=True),
+    name="site"
 )
 ```
 
-提供 Web App。
+#### 處理方式
 
-#### 結果
+調整首頁 Route，並將 StaticFiles 掛載於 API Router 註冊之後。
 
-重新開啟 `/` 後成功顯示：
+#### 驗證結果
 
-```text
-WEB/site/index.html
-```
+首頁可正常顯示網站內容，API 仍可透過指定路徑進行存取。
 
----
-
-### 3. FastAPI 找不到 `WEB/site`
+### 3. FastAPI 找不到 WEB/site
 
 #### 問題
 
-DB 與 WEB 專案分開後，FastAPI 必須正確找到另一個資料夾中的前端檔案。
+WEB 與 DB 分別位於不同專案資料夾，使用相對路徑時可能找不到靜態網站目錄。
 
 #### AI 協助
 
-改用：
+使用 pathlib 取得目前 Python 檔案的實際位置：
 
 ```python
-Path(__file__).resolve()
-```
+from pathlib import Path
 
-依目前程式所在位置計算路徑：
-
-```python
-PUBLIC_DIRECTORY = (
+site_dir = (
     Path(__file__).resolve().parents[3]
     / "WEB"
     / "site"
 )
 ```
 
-#### 結果
+協助理解：
 
-以下功能皆可正常使用：
+- `__file__`：目前 Python 檔案位置。
+- `resolve()`：取得完整路徑。
+- `parents`：取得不同層級的上層目錄。
 
-```text
-/
-→ Web App
+#### 驗證結果
 
-/api/health
-→ Backend API
-```
+FastAPI 可依照專案資料夾結構找到 WEB/site。
+
+### W03 學習心得
+
+本週了解 FastAPI 除了提供 API，也可以透過 StaticFiles 提供 HTML、CSS 與 JavaScript。
+
+同時理解 Python 檔案所在位置與 Terminal 執行位置可能不同，因此需要正確處理檔案路徑及 Route 註冊順序。
 
 ---
 
-## W04：CRUD API
+## W04：RESTful API 與 CRUD
 
-### 1. `notes.py` 建立在錯誤目錄
+### 1. notes.py 建立在錯誤目錄
 
 #### 問題
 
-建立 Note Router 時不小心多建立一層 `api`，檔案位置變成：
-
-```text
-DB/api/api/app/api/notes.py
-```
-
-正確位置應為：
-
-```text
-DB/api/app/api/notes.py
-```
+將 CRUD API 從 main.py 拆分時，notes.py 建立在錯誤的資料夾，造成 Module Import 問題。
 
 #### AI 協助
 
-使用 PowerShell 將檔案移回正確位置，並刪除多餘資料夾。
+協助整理 FastAPI 專案各目錄的用途。
 
-#### 結果
+| 目錄 | 用途 |
+|---|---|
+| api | 定義 API Router |
+| core | 管理共用設定與資料庫連線 |
+| models | 定義 ORM Model |
+| schemas | 定義 Request 與 Response 資料格式 |
 
-`notes.py` 回到：
+#### 處理方式
+
+將 Notes API 放置於：
 
 ```text
-app/api/notes.py
+api/app/api/notes.py
 ```
 
-FastAPI 可以正常 Import Router。
+並於 main.py 匯入及註冊 Router。
 
----
-
-### 2. FastAPI 啟動出現 `NameError`
+### 2. FastAPI 啟動出現 NameError
 
 #### 問題
 
-整理 `main.py` 時不小心移除：
-
-```python
-from fastapi import FastAPI
-```
-
-執行後出現：
+整理 main.py 時誤刪 FastAPI Import，啟動時出現：
 
 ```text
 NameError: name 'FastAPI' is not defined
@@ -382,202 +417,165 @@ NameError: name 'FastAPI' is not defined
 
 #### AI 協助
 
-重新檢查 Import 並補回：
+透過 Traceback 找到發生錯誤的檔案與程式行數。
+
+補回：
 
 ```python
 from fastapi import FastAPI
 ```
 
-#### 結果
+#### 驗證結果
 
 FastAPI 恢復正常啟動。
-
----
 
 ### 3. 舊 CRUD 與新 Router 架構重複
 
 #### 問題
 
-部分 Note CRUD 原本直接寫在：
-
-```text
-app/main.py
-```
-
-W04 又建立：
-
-```text
-app/api/notes.py
-```
-
-造成程式功能重複。
+原本 CRUD 全部寫在 main.py，拆分 Router 後仍保留舊有程式，造成部分功能重複。
 
 #### AI 協助
 
-將功能重新整理為：
+協助理解 FastAPI 與 APIRouter 的差異。
 
-```text
-Router
-→ app/api/notes.py
+| 元件 | 用途 |
+|---|---|
+| FastAPI | 建立及管理整個應用程式 |
+| APIRouter | 管理特定功能的 API 路由 |
+| include_router | 將各功能的 Router 加入應用程式 |
 
-Schema
-→ app/schemas/note.py
+#### 處理方式
 
-Model
-→ app/models/note.py
+將 Notes 與 Users 的 CRUD 分別放入對應 Router。
 
-main.py
-→ 註冊 Router
-```
-
-#### 結果
-
-Model、Schema 與 Router 分開管理。
-
----
-
-### 4. `/api` 與 Router Prefix 組合
-
-#### 問題
-
-`main.py` 使用：
+main.py 負責整合：
 
 ```python
 app.include_router(notes.router, prefix="/api")
+app.include_router(users.router, prefix="/api")
 ```
 
-而 Note Router 使用：
+### 4. API Prefix 組合
+
+#### 問題
+
+拆分 Router 後，需要確認 API 的完整網址如何組成。
+
+#### AI 協助
+
+透過以下範例理解路徑組合：
 
 ```python
-prefix="/notes"
+router = APIRouter(prefix="/notes")
 ```
 
-需要確認實際 URL。
+```python
+@router.get("/{note_id}")
+```
 
-#### 結果
+```python
+app.include_router(
+    notes.router,
+    prefix="/api"
+)
+```
 
-兩層 Prefix 組合後：
+完整路徑為：
 
 ```text
-/api
-+
-/notes
-
-→ /api/notes/
+/api/notes/{note_id}
 ```
-
----
 
 ### 5. User CRUD 延伸
 
-完成 Note CRUD 後，使用相同結構建立：
+參考 Notes CRUD 的程式架構，延伸建立 Users 的 Model、Schema 與 API。
 
-```text
-app/schemas/user.py
-app/api/users.py
-```
+透過 AI 協助比較不同資料表的共用邏輯及欄位差異。
 
-並在 `main.py` 註冊 User Router。
+### W04 學習心得
 
-#### 結果
+本週了解如何將 CRUD 功能從 main.py 拆分至不同 Router。
 
-Note 與 User 都使用：
-
-```text
-Router
-Schema
-Model
-```
-
-分層方式完成 CRUD。
+透過模組化設計，可以降低程式重複程度，也方便後續新增會員、資料集、模型及分析相關功能。
 
 ---
 
-## W05：關聯式設計與 View
+## W05：關聯式資料庫設計與 View
 
-### 1. `academic.sql` SQL 語法與編碼問題
-
-#### 問題
-
-建立 `academic.sql` 時曾遇到：
-
-- PRIMARY KEY 後缺少逗號
-- Constraint 後多逗號
-- Function 參數列最後多逗號
-- `RETURING` 拼字錯誤
-- PowerShell 顯示中文亂碼
-
-加入：
-
-```sql
-\encoding UTF8
-```
-
-時，也曾因同一行後方接註解造成 `psql` 警告。
-
-#### AI 協助
-
-逐段檢查 SQL，並將：
-
-```sql
-\encoding UTF8
-```
-
-改成獨立一行。
-
-#### 結果
-
-`academic.sql` 可以正常執行。
-
----
-
-### 2. PostgreSQL `psql.exe` 路徑錯誤
+### 1. academic.sql 語法與編碼問題
 
 #### 問題
 
-原本使用錯誤版本的 PostgreSQL 路徑，因此 PowerShell 找不到 `psql.exe`。
+執行 academic.sql 時，遇到 SQL 語法及中文編碼相關錯誤。
 
 #### AI 協助
 
-確認本機 PostgreSQL 實際版本。
+協助檢查：
 
-目前使用：
+- SQL Statement 結尾分號。
+- CREATE TABLE 語法。
+- Primary Key 與 Foreign Key。
+- SQL File 儲存編碼。
+- PostgreSQL Client Encoding。
+
+使用：
+
+```sql
+SHOW server_encoding;
+SHOW client_encoding;
+```
+
+確認資料庫與用戶端編碼設定。
+
+#### 處理方式
+
+修正 SQL 語法，並確認 SQL 檔案使用 UTF-8 儲存。
+
+### 2. PostgreSQL psql.exe 路徑錯誤
+
+#### 問題
+
+透過 PowerShell 執行 SQL File 時，找不到指定的 psql.exe。
+
+#### AI 協助
+
+協助確認 PostgreSQL 實際安裝版本與執行檔位置。
+
+目前使用 PostgreSQL 16：
 
 ```text
 C:\Program Files\PostgreSQL\16\bin\psql.exe
 ```
 
-#### 結果
+執行範例：
 
-可以正常使用 `psql` 執行 SQL File。
+```powershell
+& 'C:\Program Files\PostgreSQL\16\bin\psql.exe' `
+  -U postgres `
+  -d fastapi_dev `
+  -f .\psql\academic.sql
+```
 
----
-
-### 3. `vd_subclass` API 出現 `500 Internal Server Error`
+### 3. vd_subclass API 出現 500 Internal Server Error
 
 #### 問題
 
-建立：
-
-```text
-GET /api/subclass/pcid/{id}
-```
-
-後 Swagger 回傳：
+呼叫分類查詢 API 時出現：
 
 ```text
 500 Internal Server Error
 ```
 
-查看 Uvicorn Traceback 發現：
+#### AI 協助
+
+透過 Uvicorn Traceback 發現 SQLAlchemy Result 使用了錯誤的方法名稱。
+
+原本：
 
 ```python
 result.mapping().all()
 ```
-
-寫錯。
-
-#### AI 協助
 
 修正為：
 
@@ -585,190 +583,265 @@ result.mapping().all()
 result.mappings().all()
 ```
 
-#### 結果
+#### 驗證結果
 
-Swagger 可以正常取得 `vd_subclass` 資料。
-
----
+修正後 API 可正常取得查詢結果。
 
 ### 4. View 權限不足
 
 #### 問題
 
-FastAPI 使用 `dev_user` 連線，但新建立的 View 沒有 SELECT 權限。
+使用 postgres 可以查詢 View，但 FastAPI 使用 dev_user 連線時出現權限不足。
 
 #### AI 協助
 
-加入：
+協助理解 PostgreSQL Role、Owner 與 Privilege 的差異。
+
+透過 psql 檢查：
 
 ```sql
-GRANT SELECT ON vd_subclass TO dev_user;
-GRANT SELECT ON vd_objectlist TO dev_user;
-GRANT SELECT ON vd_object TO dev_user;
+\du
+\dp public.*
 ```
 
-#### 結果
+依照 API 查詢需求授予必要權限：
 
-FastAPI 可正常讀取三個 View。
+```sql
+GRANT SELECT ON public.vd_subclass TO dev_user;
+GRANT SELECT ON public.vd_objectlist TO dev_user;
+GRANT SELECT ON public.vd_object TO dev_user;
+```
+
+#### 驗證結果
+
+dev_user 可查詢需要使用的 View。
+
+### 5. Class、Object 與關聯設計
+
+透過 AI 協助理解課堂資料庫設計的用途。
+
+| 資料表 | 用途 |
+|---|---|
+| Class | 儲存分類目錄 |
+| Object | 儲存具體物件 |
+| Inheritance | 記錄分類之間的上下層關係 |
+| CO | 記錄分類與物件之間的關係 |
+
+主要識別欄位：
+
+- CID：Class ID。
+- OID：Object ID。
+- PCID：Parent Class ID。
+- CCID：Child Class ID。
+
+透過 CO 關聯表，同一個 Object 可以出現在不同 Class 中，不需要重複建立相同物件。
+
+### W05 學習心得
+
+本週了解關聯式資料庫如何透過 Primary Key、Foreign Key 與關聯表建立資料之間的連接。
+
+另外也了解到 View 可以整理常用查詢結果，讓 API 不需要重複撰寫相同的 JOIN 邏輯。
 
 ---
 
-## W06：Authentication / JWT
+## W06：Authentication、JWT 與會員管理
 
-### 1. `member` Table 權限不足
+### 1. Member Table 權限不足
 
 #### 問題
 
-建立 Member 功能後，第一次透過 FastAPI 使用的 `dev_user` 寫入 `member` Table 時，PostgreSQL 回傳權限不足：
-
-```text
-psycopg.errors.InsufficientPrivilege:
-permission denied for table member
-```
-
-原因是新建立的 `member` Table 尚未授權給 FastAPI 使用的 `dev_user`。
-
-另外，`mid` 使用 Identity 自動產生，因此新增資料時也需要對對應 Sequence 具有使用權限。
+建立會員資料表後，FastAPI 使用 dev_user 存取 member 時發生權限不足。
 
 #### AI 協助
 
-依照目前登入流程實際需要的操作，補上最小必要權限：
+協助確認資料表建立者與應用程式連線帳號是否相同。
+
+使用以下指令檢查：
+
+```sql
+\d public.member
+\dp public.member
+```
+
+依照會員新增、查詢與更新需求設定權限：
 
 ```sql
 GRANT SELECT, INSERT, UPDATE
-ON TABLE member
-TO dev_user;
-
-GRANT USAGE, SELECT
-ON SEQUENCE member_mid_seq
+ON public.member
 TO dev_user;
 ```
 
-目前登入流程不需要刪除 Member，因此沒有額外提供 `DELETE` 權限。
+#### 驗證結果
 
-#### 結果
+完成會員資料表所需的基本存取權限設定。
 
-重新執行 Member 測試後可以正常新增資料。
-
-再次使用相同 `google_sub` 測試時，也可以正常更新既有 Member，不再出現資料庫權限錯誤。
-
-### W06 AI 協助摘要
-
-本週實際需要 AI 協助排查的問題主要為：
-
-1. `dev_user` 沒有新建立 `member` Table 的操作權限。
-2. 補上 `member` Table 的 `SELECT / INSERT / UPDATE` 權限。
-3. 補上 Identity Sequence 的 `USAGE / SELECT` 權限。
-4. 依最小授權原則，不提供目前功能不需要的 `DELETE` 權限。
-
----
-
-## W07：EER Model / AI Gen Data
-
-### 1. `process_vdata.sql` 誤加入 SECOM 測試資料
+### 2. User 與 Member 的用途
 
 #### 問題
 
-建立 W07 測試資料時，`process_vdata.sql` 中仍殘留先前 SECOM 情境的內容。
-
-執行後資料庫中意外新增：
-
-```text
-SECOM Dataset
-SECOM Failure Predictor
-```
-
-並產生額外的 Object：
-
-```text
-oid = 4
-oid = 5
-```
-
-但目前專案已決定使用 AI4I 2020 作為主要測試資料情境。
+專案中已存在 user.py，新增 member.py 時，需要釐清兩者的差異。
 
 #### AI 協助
 
-先查詢：
+協助整理目前的功能定位。
+
+| 項目 | User | Member |
+|---|---|---|
+| 資料表 | users | member |
+| 主要用途 | 課堂 CRUD 練習 | 會員身分管理 |
+| 使用情境 | 基本資料操作 | 登入與會員識別 |
+
+保留原本的 User CRUD 練習，另外使用 Member 處理會員相關功能。
+
+### 3. JWT 與 Cookie 的運作方式
+
+透過 AI 協助理解 Authentication 的執行流程。
+
+1. 系統確認會員身分。
+2. 建立 Access Token。
+3. 透過 Cookie 保存 Token。
+4. 瀏覽器發送後續 API Request。
+5. 後端取得並驗證 Token。
+6. 驗證成功後取得目前會員資料。
+
+相關程式：
 
 ```text
-object
-dataset
-model
-analysis_run
+api/app/api/auth.py
+api/app/core/auth.py
+api/app/core/security.py
+api/app/models/member.py
+api/app/repositories/member.py
 ```
 
-確認多出的 SECOM Dataset / Model 是否已被其他資料引用。
+### 4. Protected API 與 Depends
 
-確認未被 AnalysisRun 使用後，依 Foreign Key 關係先刪除子類資料，再刪除父類 Object：
+透過 AI 協助理解 FastAPI Dependency Injection。
+
+使用：
+
+```python
+Depends(get_current_member)
+```
+
+讓需要會員身分的 API，在執行主要功能前先進行身分驗證。
+
+未登入或驗證失敗時，API 可以回傳：
+
+```text
+401 Unauthorized
+```
+
+### W06 學習心得
+
+本週了解 Authentication、JWT、Cookie 與 Dependency Injection 的關係。
+
+同時區分會員資料儲存、身分驗證及 API 存取控制的不同責任。
+
+本階段主要完成 DB 端的會員與驗證基礎功能，WEB 登入流程整合則於後續階段處理。
+
+---
+
+## W07：EER Model 與 AI Generated Data
+
+### 1. 將課堂 EER Model 套用至製程異常分析平台
+
+#### 問題
+
+需要將課堂教授的 EER Model 設計方式，調整為符合製程異常分析平台的資料結構。
+
+#### AI 協助
+
+協助從平台操作流程整理所需的實體。
+
+| Entity | 用途 |
+|---|---|
+| Object | 保存物件共用識別資訊 |
+| Dataset | 保存資料集資訊 |
+| Model | 保存模型資訊 |
+| AnalysisRun | 保存分析執行資訊 |
+
+建立獨立 Schema：
 
 ```sql
-DELETE FROM model
-WHERE oid = 5;
-
-DELETE FROM dataset
-WHERE oid = 4;
-
-DELETE FROM object
-WHERE oid IN (4, 5);
+CREATE SCHEMA IF NOT EXISTS process_eer;
 ```
 
-#### 結果
+透過 Superclass 與 Subclass 的方式，讓不同類型的資料共用 Object 的識別碼。
 
-資料重新整理為：
-
-```text
-Object 1
-→ Dataset
-→ AI4I 2020
-
-Object 2
-→ Model
-→ AI4I Failure Predictor
-
-Object 3
-→ AnalysisRun
-```
-
-後續 W07 測試資料統一使用 AI4I 2020。
-
----
-
-### 2. `process_vdata.sql` 重複執行可能重複新增資料
+### 2. OID 如何產生及連接
 
 #### 問題
 
-原本測試資料腳本直接使用 `INSERT`。
-
-若重複執行：
-
-```text
-process_vdata.sql
-```
-
-可能再次新增相同的：
-
-```text
-Dataset
-Model
-AnalysisRun
-```
-
-造成測試資料重複。
+建立 Dataset 或 Model 時，需要理解 Object 與子類別之間如何共用相同的 ID。
 
 #### AI 協助
 
-將測試資料新增邏輯改為先確認資料是否已存在：
+協助理解 PostgreSQL Identity Column、RETURNING 與 Common Table Expression（CTE）。
+
+新增資料時的基本流程：
+
+1. 先建立 Object。
+2. 由 PostgreSQL 產生 OID。
+3. 使用 RETURNING 取得 OID。
+4. 將相同 OID 寫入對應的子類別資料表。
+
+子類別中的 OID 同時作為 Primary Key 與 Foreign Key。
+
+AnalysisRun 則透過：
+
+- dataset_oid
+- model_oid
+
+記錄本次分析使用的資料集及模型。
+
+### 3. process_vdata.sql 誤加入 SECOM 測試資料
+
+#### 問題
+
+使用 AI 產生測試資料時，加入了目前平台尚未使用的 SECOM 資料。
+
+#### AI 協助
+
+重新確認現階段平台使用的資料集與模型，整理測試資料內容。
+
+#### 處理方式
+
+移除不符合目前實作範圍的測試資料，統一使用：
+
+```text
+Dataset：AI4I 2020
+Model：AI4I Failure Predictor
+AnalysisRun：測試分析紀錄
+```
+
+#### 驗證結果
+
+確認 Dataset、Model 與 AnalysisRun 的關聯符合目前平台的測試情境。
+
+上述資料用於驗證資料庫結構，並不代表實際模型訓練結果。
+
+### 4. 重複執行 SQL File 造成資料重複
+
+#### 問題
+
+原本的測試資料腳本直接使用 INSERT。
+
+重複執行 process_vdata.sql 時，可能再次新增相同的 Dataset、Model 與 AnalysisRun。
+
+#### AI 協助
+
+將測試資料新增邏輯調整為先確認資料是否存在：
 
 ```sql
 WHERE NOT EXISTS (...)
 ```
 
-只有找不到相同資料時才建立新的 Object 與子類資料。
+只有在找不到對應測試資料時，才建立新的 Object 與子類別資料。
 
-#### 驗證
+#### 驗證方式
 
-再次執行：
+重新執行：
 
 ```powershell
 & 'C:\Program Files\PostgreSQL\16\bin\psql.exe' `
@@ -777,7 +850,7 @@ WHERE NOT EXISTS (...)
   -f .\psql\process_vdata.sql
 ```
 
-結果：
+執行結果：
 
 ```text
 SET
@@ -786,488 +859,415 @@ INSERT 0 0
 INSERT 0 0
 ```
 
-#### 結果
+#### 驗證結果
 
-確認重複執行 SQL File 時，不會再次新增相同的 AI4I Dataset、Model 與 AnalysisRun。
+確認再次執行測試資料腳本時，沒有重複新增原有測試資料。
 
----
-
-### 3. `process_vdata.sql` 出現 BIG5 / UTF-8 編碼錯誤
+### 5. BIG5 與 UTF-8 編碼錯誤
 
 #### 問題
 
-執行：
-
-```text
-psql/process_vdata.sql
-```
-
-時出現：
-
-```text
-ERROR: character with byte sequence ...
-in encoding "BIG5"
-has no equivalent in encoding "UTF8"
-```
-
-代表目前 `psql` Client Encoding 與 SQL File / Database 使用的 UTF-8 不一致。
+透過 psql 執行 SQL File 時，出現 BIG5 與 UTF-8 編碼轉換錯誤。
 
 #### AI 協助
 
-在 `process_vdata.sql` 第一行加入：
+協助檢查：
+
+- SQL File 的儲存編碼。
+- PowerShell 的文字顯示方式。
+- PostgreSQL 的 Client Encoding。
+
+使用：
 
 ```sql
-\encoding UTF8
+SHOW client_encoding;
 ```
 
-並保持為獨立一行。
+並依照檔案編碼調整用戶端設定：
 
-#### 驗證
-
-重新執行後：
-
-```text
-SET
-INSERT 0 0
-INSERT 0 0
-INSERT 0 0
+```sql
+SET client_encoding TO 'UTF8';
 ```
 
-#### 結果
+#### 驗證結果
 
-SQL File 可以正常執行，BIG5 / UTF-8 Encoding Error 已排除。
+調整編碼後，SQL File 可正常執行。
 
----
-
-### 4. 多建立一個空的 `api/process_vdata.sql`
+### 6. 建立重複的 process_vdata.sql
 
 #### 問題
 
-Commit 前執行：
-
-```powershell
-git status
-```
-
-發現同時存在：
+專案中額外建立了一個空白 SQL File：
 
 ```text
 api/process_vdata.sql
-psql/process_vdata.sql
 ```
 
-其中正確的 W07 SQL File 應位於：
-
-```text
-psql/process_vdata.sql
-```
+與實際使用的檔案重複。
 
 #### AI 協助
 
-檢查多出的檔案：
+協助確認兩個檔案的內容與用途。
 
-```powershell
-Get-Item .\api\process_vdata.sql
-Get-Content .\api\process_vdata.sql
-```
+#### 處理方式
 
-確認：
-
-```text
-Length = 0
-```
-
-是一個誤建立的空檔案。
-
-因此刪除：
-
-```powershell
-Remove-Item .\api\process_vdata.sql
-```
-
-#### 結果
-
-專案只保留正確的：
+移除多餘的空白檔案，保留：
 
 ```text
 psql/process_vdata.sql
 ```
 
-避免將無用途的空檔案一起 Commit。
+### W07 學習心得
+
+本週透過 AI 協助將 EER Model 套用至製程異常分析平台。
+
+了解 Superclass、Subclass、Shared Primary Key 與 Foreign Key 的設計方式，以及如何利用測試資料確認資料表之間的關聯。
+
+同時了解到 AI 產生的測試資料仍需要人工確認，避免加入不符合目前專案需求的內容。
 
 ---
 
-### W07 AI 協助摘要
-
-本週實際需要 AI 協助排查的問題主要為：
-
-1. `process_vdata.sql` 誤加入 SECOM 測試資料。
-2. 清除錯誤測試資料時確認 Foreign Key 與父子資料刪除順序。
-3. 修正測試資料重複執行可能重複 INSERT 的問題。
-4. 排除 `BIG5` 與 `UTF8` Client Encoding 錯誤。
-5. Commit 前發現並刪除誤建立的空白 `api/process_vdata.sql`。
-
----
-
-## W08 AI Coding / Debug Record
+## W08：Class、Object 與 Repository 查詢
 
 ### 1. SQL 字串拼接缺少空白造成 500
 
 #### 問題
 
-修改 subclass API 加入 `ORDER BY cid` 後，Swagger 回傳：
+查詢 vd_subclass 時發生：
 
 ```text
 500 Internal Server Error
 ```
 
-Terminal 顯示：
+#### AI 協助
 
-```text
-sqlalchemy.exc.ProgrammingError:
-(psycopg.errors.SyntaxError) syntax error at or near "="
-LINE 1: SELECT * FROM vd_subclassWHERE pcid = $1 ORDER BY cid
-```
+透過 Uvicorn Traceback 檢查實際 SQL 語法。
 
-實際 SQL 變成：
-
-```sql
-SELECT * FROM vd_subclassWHERE pcid = :pcid ORDER BY cid
-```
-
-其中：
-
-```text
-vd_subclassWHERE
-```
-
-中間缺少空白。
-
-#### 原因
-
-Python 相鄰字串會自動串接：
+原本程式：
 
 ```python
 "SELECT * FROM vd_subclass"
 "WHERE pcid = :pcid"
 ```
 
-會變成：
+Python 會自動串接相鄰字串，造成：
 
-```text
+```sql
 SELECT * FROM vd_subclassWHERE pcid = :pcid
 ```
 
-因此 SQL 語法錯誤。
-
-#### 修正
-
-改為：
+#### 修正方式
 
 ```python
 text(
-    "SELECT * FROM vd_subclass "
+    "SELECT * FROM public.vd_subclass "
     "WHERE pcid = :pcid "
     "ORDER BY cid"
 )
 ```
 
-注意每段 SQL 字串尾端保留空白。
+#### 驗證結果
 
-修正後 API 可正常回傳 `200 OK`。
-
----
+修正 SQL 字串空白後，API 可正常回傳查詢結果。
 
 ### 2. Protected API 回傳 401 Unauthorized
 
 #### 問題
 
-測試：
-
-```text
-GET /api/subclass/pcid/1
-GET /api/subclass/objectlist/cid/2
-```
-
-時收到：
+測試需要會員驗證的 API 時，回傳：
 
 ```text
 401 Unauthorized
 ```
 
-回傳：
+#### AI 協助
 
-```json
-{
-  "detail": "Not authenticated"
-}
-```
-
-#### 原因
-
-`subclass.py` 的 Router 有：
+協助確認 API 是否使用：
 
 ```python
-dependencies=[Depends(get_current_member)]
+Depends(get_current_member)
 ```
 
-因此 `/api/subclass/...` 底下的 API 都需要有效的：
+以及 Request 是否包含有效的登入資訊。
 
-```text
-access_token
-```
+了解到 401 代表目前請求未通過身分驗證，需要先確認登入狀態與 Cookie。
 
-Cookie。
-
-當 Cookie 不存在或 JWT 已過期時，API 會回傳 401。
-
-#### 處理方式
-
-重新產生測試 JWT：
-
-```powershell
-python -c "from app.core.security import create_access_token; print(create_access_token(1))"
-```
-
-再將新的 Token 設定為瀏覽器的：
-
-```text
-access_token
-```
-
-Cookie。
-
-確認 401 是 Authentication 正常生效，不是 API 查詢錯誤。
-
----
-
-### 3. FastAPI Swagger 路徑錯誤
+### 3. Swagger UI 路徑錯誤
 
 #### 問題
 
-重新啟動 FastAPI 後開啟：
+使用 FastAPI 預設的 `/docs` 無法開啟 API 文件。
 
-```text
-http://127.0.0.1:8001/docs
-```
+#### AI 協助
 
-與：
-
-```text
-http://127.0.0.1:8001/openapi.json
-```
-
-皆收到：
-
-```json
-{
-  "detail": "Not Found"
-}
-```
-
-#### 原因
-
-`main.py` 中已自訂：
+檢查 main.py 中的設定：
 
 ```python
-app = FastAPI(
-    root_path="/s115321542",
-    docs_url="/api/docs",
-    openapi_url="/api/openapi.json"
-)
+docs_url="/api/docs"
 ```
 
-因此 Swagger 並不是使用 FastAPI 預設路徑。
+```python
+openapi_url="/api/openapi.json"
+```
 
-#### 正確路徑
+#### 處理方式
 
-Swagger：
+依照目前 FastAPI 執行的 Host 與 Port，使用對應路徑：
 
 ```text
-http://127.0.0.1:8001/api/docs
+/api/docs
+/api/openapi.json
 ```
 
-OpenAPI：
+### 4. API 與 Repository 的分工
+
+透過 AI 協助整理資料查詢流程。
+
+| 檔案 | 用途 |
+|---|---|
+| api/root.py | 處理根目錄相關 API |
+| api/subclass.py | 處理分類及物件查詢請求 |
+| repositories/subclass.py | 執行分類與物件相關 SQL |
+| core/database.py | 管理資料庫連線 |
+
+分類及物件查詢主要使用：
 
 ```text
-http://127.0.0.1:8001/api/openapi.json
+get_subclasses_by_pcid()
+get_objects_by_cid()
+get_object_by_oid()
 ```
 
-## W09 AI Coding / Debug Record
+查詢流程：
+
+1. 透過 PCID 查詢下層分類。
+2. 透過 CID 查詢分類中的物件。
+3. 透過 OID 查詢單一物件的詳細資料。
+
+### 5. 課堂資料結構與專案資料結構
+
+整理現有資料庫時，確認目前存在兩組不同用途的 Object。
+
+| 資料表 | 用途 |
+|---|---|
+| public.object | 課堂 Class 與 Object 分類架構 |
+| process_eer.object | 製程異常分析平台 EER 架構 |
+
+目前兩者分屬不同 Schema，尚未建立直接對應關係。
+
+後續需要依照平台的實際操作流程，規劃分類目錄與分析物件之間的整合方式。
+
+### W08 學習心得
+
+本週了解如何透過 Repository 將 SQL 查詢邏輯與 API 路由分開。
+
+另外也理解分類目錄、物件列表及物件詳細資料可以使用共用的查詢方式，減少每個功能都需要重新建立查詢程式的情況。
+
+---
+
+## W09：Pagination、Filtering 與 Search
 
 ### 1. Function Parameter 少逗號造成 SyntaxError
 
 #### 問題
 
-修改 `get_objectlist()` 加入：
+新增分頁及搜尋參數時，Function Parameter 之間缺少逗號，造成 FastAPI 無法啟動。
+
+#### AI 協助
+
+透過 Traceback 確認錯誤發生於函式參數定義。
+
+重新檢查參數名稱、型別、逗號及預設值。
+
+修正後的參數結構：
 
 ```python
-page
-page_size
+def get_objects_by_cid(
+    db: Session,
+    cid: int,
+    page: int,
+    page_size: int,
+    class_name: str | None = None,
+    search: str | None = None
+):
 ```
 
-後，Uvicorn 啟動失敗。
+#### 驗證結果
 
-Terminal 顯示：
+修正後 FastAPI 可重新啟動。
 
-```text
-SyntaxError: invalid syntax. Perhaps you forgot a comma?
-```
-
-錯誤位置在：
-
-```python
-page_size: int = 2
-```
-
-#### 原因
-
-前一個參數後面少了逗號，例如：
-
-```python
-page: int = 1
-page_size: int = 2
-```
-
-#### 修正
-
-改為：
-
-```python
-page: int = 1,
-page_size: int = 2,
-```
-
-Python Function Parameters 之間必須使用逗號分隔。
-
----
-
-### 2. SQL 字串缺少空白造成 500
+### 2. 分頁查詢的 LIMIT 與 OFFSET
 
 #### 問題
 
-加入 Pagination 後測試 API，Swagger 回傳：
+需要理解前端傳入的頁碼，如何轉換為 PostgreSQL 查詢範圍。
 
-```text
-500 Internal Server Error
+#### AI 協助
+
+使用以下公式計算：
+
+```python
+offset = (page - 1) * page_size
 ```
 
-Terminal 顯示：
+假設每頁顯示 2 筆資料：
 
-```text
-A value is required for bind parameter 'page_sizeOFFSET'
+| page | page_size | offset | 查詢範圍 |
+|---|---|---|---|
+| 1 | 2 | 0 | 第 1～2 筆 |
+| 2 | 2 | 2 | 第 3～4 筆 |
+| 3 | 2 | 4 | 第 5～6 筆 |
+
+SQL 查詢：
+
+```sql
+ORDER BY oid
+LIMIT :page_size
+OFFSET :offset
 ```
 
-實際產生的 SQL 出現：
+透過固定排序欄位，讓分頁查詢具有一致的資料順序。
 
-```text
-ORDER BY oidLIMIT
-page_sizeOFFSET
-```
+### 3. SQL 動態字串缺少空白
 
-#### 原因
+#### 問題
 
-Python 相鄰字串自動串接，但 SQL 字串尾端沒有保留空白。
+加入 Filtering 與 Search 後，SQL 字串拼接可能因缺少空白產生語法錯誤。
+
+#### AI 協助
+
+協助檢查 SQL 實際組合後的內容。
 
 例如：
 
 ```python
-"ORDER BY oid"
-"LIMIT :page_size"
-"OFFSET :offset"
+sql += " AND class_name = :class_name "
 ```
-
-會變成：
-
-```text
-ORDER BY oidLIMIT :page_sizeOFFSET :offset
-```
-
-#### 修正
-
-改為：
 
 ```python
-text(
-    "SELECT * FROM public.vd_objectlist "
-    "WHERE cid = :cid "
-    "ORDER BY oid "
-    "LIMIT :page_size "
-    "OFFSET :offset"
-)
+sql += " AND object_title ILIKE :search "
 ```
 
-注意 SQL 各段字串之間需要保留空白。
+每一段動態 SQL 都需要保留適當空白。
 
-修正後 Pagination API 可正常回傳資料。
+#### 後續檢查
 
-## W10 AI Coding / Debug Record
+除了單獨測試分類篩選與關鍵字搜尋，也需要同時傳入 class_name 與 search，確認組合條件的 SQL 可以正常執行。
+
+### 4. 關鍵字搜尋
+
+透過 AI 協助理解 PostgreSQL LIKE 與 ILIKE 的差異。
+
+| 語法 | 用途 |
+|---|---|
+| LIKE | 區分英文大小寫的比對 |
+| ILIKE | 不區分英文大小寫的比對 |
+| % | 代表任意長度的字串 |
+
+使用：
+
+```python
+params["search"] = f"%{search}%"
+```
+
+搭配：
+
+```sql
+object_title ILIKE :search
+```
+
+實作物件名稱的關鍵字查詢。
+
+### 5. Query Parameter 驗證
+
+透過 FastAPI Query 限制分頁參數的有效範圍。
+
+例如設定頁碼必須大於或等於 1：
+
+```python
+page: int = Query(1, ge=1)
+```
+
+避免無效頁碼進入資料庫查詢。
+
+### W09 學習心得
+
+本週了解如何透過 LIMIT、OFFSET、Filtering 與 Search 處理大量資料的查詢需求。
+
+後續可將相同概念應用於平台的資料集列表、CSV 預覽、分析結果及歷史紀錄。
+
+目前課堂查詢範例使用較少的每頁筆數，後續平台 TableView 預計以每頁 10 筆作為預設值。
+
+---
+
+## W10：Error Handling 與 API Logging
 
 ### 1. AsyncConnection 使用方式錯誤
 
 #### 問題
 
-將 Logging 改成 async 後出現：
+將 Logging 改為非同步處理時，出現：
 
 ```text
 AttributeError: 'str' object has no attribute 'notice_handler'
 ```
 
-錯誤寫法：
+原本程式：
 
 ```python
 psycopg.AsyncConnection(DATABASE_URL)
 ```
 
-#### 修正
+#### AI 協助
 
-改成：
+協助確認 psycopg 非同步連線的建立方式。
+
+修正為：
 
 ```python
-psycopg.AsyncConnection.connect(DATABASE_URL)
+async with await psycopg.AsyncConnection.connect(
+    DATABASE_URL
+) as conn:
 ```
 
----
+透過 connect() 建立非同步資料庫連線。
 
 ### 2. SQL Placeholder 數量不一致
 
 #### 問題
 
-加入 `session_id` 後出現：
+加入 session_id 後出現：
 
 ```text
 the query has 5 placeholders but 6 parameters were passed
 ```
 
-#### 原因
+#### AI 協助
 
-SQL 的 `%s` 數量與 Python 傳入參數數量不同。
+協助比對 SQL Statement 與 Python 傳入的參數。
 
-#### 修正
+需要確認：
 
-確認：
+- INSERT 欄位數量。
+- VALUES 中的 `%s` 數量。
+- Python 傳入的參數數量。
+- 各參數的對應順序。
 
-```text
-INSERT 欄位數
-=
-%s 數量
-=
-Python 參數數量
-```
+#### 處理方式
 
----
+調整 SQL Placeholder 與對應參數，使兩者數量及順序一致。
 
 ### 3. INSERT 欄位最後多逗號
 
 #### 問題
 
-出現：
+執行 INSERT 時出現：
 
 ```text
 syntax error at or near ")"
 ```
 
-錯誤：
+原本程式：
 
 ```sql
 INSERT INTO public.api_sessions (
@@ -1277,9 +1277,11 @@ INSERT INTO public.api_sessions (
 )
 ```
 
-#### 修正
+#### AI 協助
 
-移除最後多餘逗號：
+確認最後一個欄位後方多出逗號。
+
+修正為：
 
 ```sql
 INSERT INTO public.api_sessions (
@@ -1289,23 +1291,21 @@ INSERT INTO public.api_sessions (
 )
 ```
 
----
-
-### 4. 500 Exception 中斷 Middleware 後續 Logging
+### 4. 500 Exception 中斷 Middleware Logging
 
 #### 問題
 
-測試 `RuntimeError` 時，Exception 從：
+測試 RuntimeError 時，Exception 從以下程式直接往外拋出：
 
 ```python
 await call_next(request)
 ```
 
-直接往外拋出，後面的 Logging 無法繼續執行。
+導致後續 Logging 無法繼續執行。
 
-#### 修正
+#### AI 協助
 
-在 Middleware 加入：
+在 Middleware 中加入例外處理：
 
 ```python
 try:
@@ -1320,35 +1320,33 @@ except Exception:
     )
 ```
 
-讓 500 發生後仍可繼續記錄 Log。
-
----
+讓 API 發生未預期錯誤後，仍可繼續執行後續紀錄流程。
 
 ### 5. 公開 API 將 Session 的 mid 覆蓋為 NULL
 
 #### 問題
 
-登入後：
+會員登入後，api_sessions 已保存會員 ID。
+
+例如：
 
 ```text
-api_sessions.mid = 1
+mid = 1
 ```
 
-但呼叫公開 API 後，`mid` 又變成 `NULL`。
+但後續呼叫公開 API 時，mid 又變成 NULL。
 
-#### 原因
+#### AI 協助
 
-原本：
+檢查原本的資料更新方式：
 
 ```sql
 mid = EXCLUDED.mid
 ```
 
-公開 API 沒有會員資料，因此會以 `NULL` 覆蓋原本的 `mid`。
+由於公開 API 未取得會員資料，因此可能使用 NULL 覆蓋原本的會員 ID。
 
-#### 修正
-
-改成：
+修正為：
 
 ```sql
 mid = COALESCE(
@@ -1357,29 +1355,29 @@ mid = COALESCE(
 )
 ```
 
-讓新 `mid` 為 `NULL` 時保留原本會員 ID。
+當新的 mid 為 NULL 時，保留原本已存在的會員 ID。
 
----
-
-### 6. Swagger 未真正送出部分無效參數
+### 6. Swagger UI 未真正送出無效參數
 
 #### 問題
 
-Swagger 測試：
+使用 Swagger UI 測試：
 
 ```text
 page = 0
 ```
 
-會先在前端阻擋，沒有真的送 Request 到 FastAPI。
+Swagger UI 可能先阻擋不符合條件的參數，導致 Request 沒有真正送至 FastAPI。
 
-#### 修正
+#### AI 協助
 
-改用瀏覽器網址列測試：
+改用瀏覽器網址列傳入不符合資料型別的參數：
 
 ```text
 page=abc
 ```
+
+#### 驗證結果
 
 成功觸發：
 
@@ -1387,20 +1385,274 @@ page=abc
 422 VALIDATION_ERROR
 ```
 
----
+確認後端資料驗證與錯誤處理流程。
 
-### W10 Debug 心得
+### 7. Request ID、Session ID 與 Member ID
 
-本週除了 SQL 與 Python 語法問題，也遇到 Session 狀態更新與 Middleware 執行流程的邏輯錯誤。
+透過 AI 協助理解不同識別碼的用途。
 
-實作後需要實際：
+| 識別碼 | 用途 |
+|---|---|
+| Request ID | 識別單次 API Request |
+| Session ID | 識別一段操作期間的請求 |
+| Member ID | 識別會員資料 |
+
+每次 API 請求產生 Request ID，並透過 Response Header 回傳：
 
 ```text
-測 API
-→ 看 Terminal
-→ 查 PostgreSQL
-→ 比較預期與實際資料
-→ 再修正
+X-Request-ID
 ```
 
-不能只確認程式能啟動就視為正確。
+API Logging 使用的 Session ID 用於整理相關請求紀錄，會員登入驗證則由 Authentication 機制負責。
+
+### 8. BackgroundTasks 與 Logging
+
+透過 AI 協助理解 Middleware 與 BackgroundTasks 的分工。
+
+主要執行流程：
+
+1. 接收 API Request。
+2. 建立 Request ID。
+3. 取得 Session 相關資訊。
+4. 執行 API。
+5. 整理 Response 與執行時間。
+6. 加入背景工作。
+7. 依序執行 save_session() 與 save_log()。
+
+相關檔案：
+
+```text
+api/app/main.py
+api/app/logging_db.py
+```
+
+### W10 學習心得
+
+本週了解 API 除了正常回傳資料，也需要考慮錯誤處理、請求追蹤及操作紀錄。
+
+透過 Middleware 統一處理共用功能，可以減少每支 API 重複撰寫相同程式。
+
+另外也了解到 Swagger UI 的前端驗證與 FastAPI 的後端驗證不同，需要透過不同測試方式確認請求是否真正到達後端。
+
+---
+
+## W11：專案執行環境與啟動方式整理
+
+### 1. 確認目前平台的執行環境
+
+#### 問題
+
+隨著 WEB 與 DB 專案功能增加，需要重新整理目前實際使用的開發環境、啟動方式及各服務之間的關係。
+
+#### AI 協助
+
+協助盤點目前平台使用的技術與執行方式。
+
+| 項目 | 目前使用方式 |
+|---|---|
+| 作業系統 | Windows |
+| 開發工具 | Visual Studio Code |
+| Terminal | PowerShell |
+| Python 環境 | venv |
+| API Framework | FastAPI |
+| Application Server | Uvicorn |
+| Database | PostgreSQL 16 |
+| ORM | SQLAlchemy |
+| Database Driver | psycopg |
+| Migration | Alembic |
+| 版本控制 | Git / GitHub |
+
+目前以本機開發環境執行平台。
+
+### 2. WEB 與 DB 的虛擬環境
+
+#### 問題
+
+WEB 與 DB 分別具有自己的 Python 套件與啟動程式，需要確認目前使用的虛擬環境是否正確。
+
+#### AI 協助
+
+協助整理兩個專案的執行位置。
+
+| 專案 | 虛擬環境位置 | 套件清單 |
+|---|---|---|
+| WEB | WEB/venv | WEB/requirements.txt |
+| DB | DB/api/venv | DB/api/requirements.txt |
+
+需要安裝套件時，先進入對應的專案目錄，再執行：
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+執行前應確認目前 Python 指向正確的虛擬環境。
+
+### 3. PowerShell 無法執行 Activate.ps1
+
+#### 問題
+
+重新開啟 PowerShell 後，執行：
+
+```powershell
+.\venv\Scripts\Activate.ps1
+```
+
+再次出現：
+
+```text
+PSSecurityException
+UnauthorizedAccess
+```
+
+#### AI 協助
+
+協助理解虛擬環境的啟動原理。
+
+Activate.ps1 主要用於調整目前 Terminal 的環境變數，也可以直接指定虛擬環境內的 Python 執行程式。
+
+例如在 WEB 目錄執行：
+
+```powershell
+.\venv\Scripts\python.exe -m uvicorn server:app --reload --host 0.0.0.0 --port 7777
+```
+
+如此可以直接使用指定虛擬環境中的 Python 與套件。
+
+#### 驗證結果
+
+網站可正常啟動。
+
+### 4. DB API 的啟動位置
+
+#### 問題
+
+專案包含多層資料夾，在不同目錄執行 run.bat 時可能找不到檔案或 Python Module。
+
+#### AI 協助
+
+確認 DB API 的啟動檔案位於：
+
+```text
+DB/api/run.bat
+```
+
+從 Process_Anomaly_Platform 根目錄執行：
+
+```powershell
+cd DB\api
+.\run.bat
+```
+
+#### 驗證方式
+
+透過 Terminal 確認：
+
+- Uvicorn 是否成功啟動。
+- Application Startup 是否完成。
+- API 文件是否可以開啟。
+- 是否出現 Module Import 或 Database Connection 錯誤。
+
+### 5. 環境變數與敏感資訊管理
+
+#### 問題
+
+專案需要使用資料庫連線資訊及身分驗證相關設定，若直接寫入程式碼，會增加後續維護與版本管理的困難。
+
+#### AI 協助
+
+協助理解 `.env` 與 `.gitignore` 的用途。
+
+| 檔案 | 用途 |
+|---|---|
+| .env | 保存本機環境變數 |
+| .gitignore | 排除不需要提交的檔案 |
+| requirements.txt | 記錄專案所需套件 |
+
+DB 透過環境變數管理資料庫連線設定，例如：
+
+```text
+DATABASE_URL
+```
+
+實際密碼與連線內容不寫入開發文件及 Git Repository。
+
+### 6. 確認資料庫帳號與權限
+
+#### 問題
+
+需要確認資料庫管理帳號與應用程式使用帳號的差異。
+
+#### AI 協助
+
+協助整理 PostgreSQL 不同角色的用途。
+
+| Role | 用途 |
+|---|---|
+| postgres | 建立資料表、管理 Schema 與授予權限 |
+| dev_user | 執行應用程式需要的資料操作 |
+
+使用以下 psql 指令確認目前角色與資料表權限：
+
+```sql
+\du
+\dt public.*
+\dp public.*
+\dt process_eer.*
+\dp process_eer.*
+```
+
+應用程式依照實際功能需求取得必要權限，避免直接使用管理員帳號執行一般資料操作。
+
+### 7. Docker 與目前專案的適用性
+
+本週課堂包含 Docker 相關內容。
+
+透過 AI 協助了解 Docker、Container 與本機虛擬環境的差異。
+
+| 項目 | venv | Docker |
+|---|---|---|
+| 主要用途 | 隔離 Python 套件 | 封裝應用程式執行環境 |
+| 執行方式 | 本機 Python | Container |
+| 目前專案狀態 | 已使用 | 尚未導入 |
+
+考量目前專案開發進度，優先完成資料庫、API、網站及分析功能的整合。
+
+目前平台維持 Windows、venv、Uvicorn 與 PostgreSQL 的本機執行方式。
+
+Docker 相關內容列為後續練習項目：
+
+- Dockerfile。
+- Docker Image 與 Container。
+- Docker Compose。
+- PostgreSQL Container。
+- Volume 資料持久化。
+- WEB 與 DB 服務容器化。
+
+### W11 學習心得
+
+本週重新整理平台目前的執行環境與啟動流程，了解虛擬環境、應用程式服務、資料庫及環境變數之間的關係。
+
+透過 AI 協助比較不同的執行方式後，依照目前平台需求及開發時程，決定先維持本機開發環境，將容器化列為後續改善項目。
+
+同時了解到，系統開發除了完成功能，也需要讓專案具有清楚的安裝方式、啟動流程與環境設定，方便日後重新執行及維護。
+
+---
+
+## AI Coding 學習整理
+
+透過本學期的開發過程，AI 主要協助我進行以下工作：
+
+1. 理解 FastAPI 與 PostgreSQL 的運作方式。
+2. 分析 Python Traceback 與 SQL Error。
+3. 理解 ORM、Migration 與資料庫結構的關係。
+4. 拆分 API Router 與 Repository 的責任。
+5. 理解 Class、Object 與 EER Model 的資料設計。
+6. 協助設計資料查詢、分頁與搜尋功能。
+7. 協助建立錯誤處理與 API Logging 機制。
+8. 整理專案執行環境及後續開發方向。
+
+在使用 AI 的過程中，我需要先說明目前的專案結構、資料格式、預期功能與實際錯誤，再依照 AI 提供的分析進行修改。
+
+修改後仍需要透過 PostgreSQL、Swagger UI、Terminal 及實際網站操作確認結果。
+
+目前的開發目標是逐步將課堂所學應用於製程異常分析平台，並建立未來可以用於研究實驗的資料庫與後端基礎。

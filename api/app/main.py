@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles  #StaticFiles → 讓 FastAPI 可以提供靜態檔案（圖片、CSS、JS 等等）
-from app.api import notes, users, subclass, auth, root  #把 notes.py 裡的 API 路徑都掛到這個 FastAPI 應用程式裡
+from app.api import notes, users, subclass, auth, root, summary #把 .py 裡的 API 路徑都掛到這個 FastAPI 應用程式裡
 from pydantic import BaseModel
 import uuid  #讓每一個 Request 都有自己的唯一編號
 import time
@@ -122,11 +122,12 @@ async def unexpected_error(request: Request, exc: Exception):
     return error_response(request, 500, "INTERNAL_ERROR", "伺服器內部錯誤")
 
 
-app.include_router(notes.router, prefix="/api")  #notes 裡所有 API 註冊到 FastAPI，並且在網址前面統一加上 /api
+app.include_router(notes.router, prefix="/api")  #.py 裡所有 API 註冊到 FastAPI，並且在網址前面統一加上 /api
 app.include_router(users.router, prefix="/api")
 app.include_router(subclass.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
 app.include_router(root.router, prefix="/api")
+app.include_router(summary.router, prefix="/api")
 
 @app.get("/api/health")
 #GET 是 HTTP 的一種 Method（方法），主要用來「取得資料」

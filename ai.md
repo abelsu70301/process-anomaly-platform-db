@@ -1638,6 +1638,74 @@ Docker 相關內容列為後續練習項目：
 
 ---
 
+## W12：WEB 與 DB API 整合
+
+### 1. FastAPI 與 APIRouter 使用問題
+
+#### 問題
+
+將 Summary API 從 WEB 移至 DB 時出現：
+
+```text
+NameError: name 'app' is not defined
+```
+
+#### AI 協助
+
+透過 Traceback 確認 summary.py 使用了：
+
+```python
+@app.get("")
+```
+
+但目前檔案建立的是 APIRouter，因此修改為：
+
+```python
+@router.get("")
+```
+
+並於 main.py 使用 include_router() 註冊。
+
+#### 學習內容
+
+FastAPI 負責管理整個應用程式，APIRouter 負責管理特定功能的 API 路由。
+
+### 2. WEB 與 DB 使用相同 Port
+
+#### 問題
+
+重新開啟網站後出現 401 Unauthorized，且無法正常確認登入狀態。
+
+#### AI 協助
+
+檢查兩個專案的服務設定，發現 WEB 與 DB 原本使用相同 Port，部分 API 路徑也相同。
+
+為避免服務衝突，重新分配 Port：
+
+- WEB：7777
+- DB API：7778
+
+並同步修改 run.bat 與 WEB 的環境變數設定。
+
+### 3. 使用 httpx 串接不同 FastAPI 服務
+
+透過 AI 協助理解瀏覽器與後端服務發送 HTTP Request 的差異。
+
+| 工具 | 用途 |
+|---|---|
+| fetch() | JavaScript 向 WEB 發送請求 |
+| httpx.AsyncClient | WEB 向 DB API 發送非同步請求 |
+
+透過 fetch_db_api() 集中處理 DB API 的請求及錯誤處理。
+
+### W12 學習心得
+
+本週了解不同 FastAPI 服務之間如何透過 HTTP Request 傳遞資料，以及 Port、Router 與 API Endpoint 之間的關係。
+
+透過實際串接過程，也了解到 API 回傳成功與資料庫實際查詢是不同的驗證項目，目前先完成服務串接，後續再依照平台需求擴充動態資料。
+
+---
+
 ## AI Coding 學習整理
 
 透過本學期的開發過程，AI 主要協助我進行以下工作：

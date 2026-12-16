@@ -2461,3 +2461,66 @@ SQLAlchemy 與 PostgreSQL 之間的分工。
 因此，除了完成功能之外，
 也需要建立清楚的環境設定及啟動流程，
 方便後續進行前後端整合與其他電腦的環境重建。
+
+---
+
+---
+
+## W12：WEB 與 DB API 整合
+
+### 1. 服務分離
+
+為了讓 WEB 與 DB FastAPI 可以同時執行，調整服務 Port。
+
+| Service | Port | 用途 |
+|---|---|---|
+| WEB | 7777 | 網站與前端請求處理 |
+| DB API | 7778 | 後端 API 與資料存取 |
+| PostgreSQL | 5432 | 資料儲存 |
+
+### 2. 建立 Summary Router
+
+新增檔案：
+
+```text
+api/app/api/summary.py
+```
+
+使用 APIRouter 管理摘要相關 API。
+
+```python
+router = APIRouter(
+    prefix="/summary",
+    tags=["summary"]
+)
+```
+
+於 main.py 註冊：
+
+```python
+app.include_router(summary.router, prefix="/api")
+```
+
+### 3. API Endpoints
+
+| Method | Endpoint | 功能 |
+|---|---|---|
+| GET | /api/summary | 取得首頁摘要卡片 |
+| GET | /api/summary/{element_id} | 取得指定卡片詳細資訊 |
+
+### 4. WEB 與 DB 串接流程
+
+1. summarycard.js 使用 fetch() 發送請求。
+2. WEB/server.py 接收請求。
+3. 呼叫 fetch_db_api()。
+4. 透過 httpx.AsyncClient 向 DB API 發送請求。
+5. DB 的 main.py 將請求交由 Summary Router 處理。
+6. summary.py 回傳 JSON。
+7. WEB 將資料回傳至瀏覽器。
+8. JavaScript 更新 DOM。
+
+### 5. 目前實作範圍
+
+本階段主要完成 WEB 與 DB API 的服務串接。
+
+Summary API 目前使用 Python Dictionary 提供固定摘要資料，尚未直接查詢 PostgreSQL。

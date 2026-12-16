@@ -562,6 +562,25 @@ Python 套件管理及後端啟動方式。
 
 ---
 
+### W12：WEB 與 DB API 整合
+
+- 將 WEB 與 DB FastAPI 分別使用不同 Port 執行。
+- 建立 Summary API Router。
+- 將首頁摘要 API 邏輯移至 DB 專案。
+- WEB 使用 httpx.AsyncClient 向 DB API 發送 HTTP Request。
+- 使用環境變數管理 DB API 網址。
+- 保留原本前端 JavaScript 的 API 呼叫路徑。
+
+| Service | Port |
+|---|---|
+| WEB FastAPI | 7777 |
+| DB FastAPI | 7778 |
+| PostgreSQL | 5432 |
+
+目前 Summary API 使用固定資料進行服務串接，動態摘要功能列為後續改善項目。
+
+---
+
 ## 專案檔案結構
 
 ```text

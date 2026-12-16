@@ -2718,3 +2718,100 @@ LIMIT 5;
 目前 web_analysis_history 為獨立的分析紀錄資料表，由 WEB FastAPI 直接存取 PostgreSQL。
 
 後續將配合平台 EER Model，整合 Dataset、Model 與 DM Relation，使每次分析能夠對應實際使用的資料集、模型、實驗參數及結果。
+
+---
+
+## W14：Google 登入與會員資料同步
+
+### 1. 會員資料表
+
+使用 public.member 保存 Google 登入會員資訊。
+
+| Column | Data Type | 說明 |
+|---|---|---|
+| mid | bigint | 會員唯一識別碼（PK） |
+| google_sub | varchar(255) | Google 帳號識別碼（Unique） |
+| email | varchar(255) | 會員電子信箱 |
+| name | varchar(255) | 會員名稱 |
+| is_active | boolean | 帳號啟用狀態 |
+| created_at | timestamp | 建立時間 |
+| last_login | timestamp | 最後登入時間 |
+
+### 2. 後端程式分工
+
+| 檔案 | 用途 |
+|---|---|
+| api/app/api/auth.py | 會員同步 API 與內部金鑰驗證 |
+| api/app/schemas/member.py | Request 與 Response 資料格式 |
+| api/app/models/member.py | Member ORM Model |
+| api/app/repositories/member.py | 會員新增、查詢及更新 |
+| api/app/core/database.py | 資料庫連線與 Session 管理 |
+
+### 3. 會員同步 API
+
+```http
+POST /api/auth/sync
+```
+
+WEB 完成 Google 身分驗證後，透過 HTTP Request 傳送會員資料。
+
+Request：
+
+```json
+{
+    "google_sub": "example_google_sub",
+    "email": "example@example.com",
+    "name": "Example"
+}
+```
+
+Response 範例：
+
+```json
+{
+    "mid": 2,
+    "is_active": true
+}
+```
+
+使用 MemberSyncRequest 與 MemberSyncResponse 定義資料格式。
+
+### 4. Internal API Key
+
+透過 HTTP Header 傳送 X-Internal-Key。
+
+DB 使用 verify_internal_key() 及 secrets.compare_digest() 比對環境變數中的金鑰。
+
+若金鑰不正確，回傳 403 Forbidden。
+
+### 5. 會員新增與更新
+
+使用 upsert_member() 處理會員資料。
+
+```python
+member = (
+    db.query(Member)
+    .filter(Member.google_sub == google_sub)
+    .first()
+)
+```
+
+- 會員不存在：新增 Member，由 PostgreSQL 產生 mid。
+- 會員已存在：沿用原本 mid，更新基本資料及 last_login。
+- 會員已停用：不更新會員資料，由 API 拒絕登入。
+
+新增或更新後透過 db.commit() 提交交易，並使用 db.refresh() 取得最新資料。
+
+### 6. 資料庫驗證
+
+```sql
+SELECT mid, is_active, created_at, last_login
+FROM public.member
+ORDER BY mid;
+```
+
+確認相同 Google 帳號重新登入後，會員編號維持不變，並更新最後登入時間。
+
+### 7. 後續整合
+
+目前 Member 負責平台登入身分管理，後續將依照 EER Model 設計，建立會員與 Object、個人工作區及分析資源之間的對應關係。

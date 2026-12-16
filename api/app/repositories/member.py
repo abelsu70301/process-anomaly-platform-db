@@ -26,9 +26,13 @@ def upsert_member(
         db.add(member)
 
     else:
-        member.email = email
-        member.name = name
-        member.last_login = datetime.now()
+            # 已停用的會員不更新資料及最後登入時間
+            if not member.is_active:
+                return member
+
+            member.email = email
+            member.name = name
+            member.last_login = datetime.now()
 
     db.commit()
     db.refresh(member)

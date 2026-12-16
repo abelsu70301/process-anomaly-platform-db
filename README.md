@@ -591,6 +591,21 @@ Python 套件管理及後端啟動方式。
 - 設定 dev_user 所需的 SELECT 與 INSERT 權限。
 - 整合 WEB 的分析結果儲存及歷史紀錄查詢功能。
 
+---
+
+### W14：Google 登入與會員資料同步
+
+- 整合 WEB Google OAuth 與 PostgreSQL Member 資料表。
+- 建立 POST /api/auth/sync 會員同步 API。
+- 使用 Pydantic Schema 驗證會員資料格式。
+- 使用 Repository 處理會員新增與更新。
+- 透過 google_sub 識別相同會員，避免重複建立。
+- 更新會員最後登入時間 last_login。
+- 使用 is_active 判斷會員是否停用。
+- 使用 Internal API Key 驗證 WEB 與 DB 之間的服務請求。
+
+---
+
 #### 相關檔案
 
 | 檔案 | 用途 |

@@ -1746,6 +1746,34 @@ FastAPI 負責管理整個應用程式，APIRouter 負責管理特定功能的 A
 
 ---
 
+## W14：會員同步與身分驗證整合
+
+### 1. User 與 Member 的用途
+
+整合 Google 登入時，發現專案中已有 User Model，因此透過 AI 協助釐清兩者的用途。
+
+User 保留課堂 CRUD 練習，Member 則負責平台實際登入會員的資料管理。
+
+### 2. 避免重複建立會員
+
+透過 AI 協助理解如何使用 google_sub 作為會員識別依據。
+
+使用 upsert_member() 先查詢會員是否存在，再決定新增或更新資料，並保留原本的 mid。
+
+### 3. WEB 與 DB 之間的驗證
+
+透過 AI 協助理解使用者登入驗證與內部服務驗證的差異。
+
+WEB 負責 Google OAuth 與白名單驗證，DB 則透過 Internal API Key 確認會員同步請求。
+
+另外調整停用會員的判斷順序，避免登入遭拒時仍更新 last_login。
+
+### W14 學習心得
+
+本週了解 API、Schema、Model 與 Repository 在會員同步流程中的分工，以及如何將網站登入身分與 PostgreSQL 會員資料建立對應。
+
+---
+
 ## AI Coding 學習整理
 
 透過本學期的開發過程，AI 主要協助我進行以下工作：

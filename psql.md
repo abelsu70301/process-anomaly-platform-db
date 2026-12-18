@@ -2904,7 +2904,26 @@ WEB 後端取得登入會員的 member_id，透過內部 API 金鑰呼叫 DB Fas
 
 DB 確認會員狀態後，由 Repository 執行資料庫操作，並透過 commit 及 rollback 管理交易，避免只保存部分實驗資料。
 
-### 5. 實際驗證與學習心得
+### 5. EER Model 與目前實作範圍
+
+本學期依照原先規劃的 EER Model，優先完成實驗平台所需的分類目錄、物件管理及分析紀錄保存。
+
+目前已實作 Class、Inheritance、Object、CO、Dataset 及 Model，並透過 analysis_run 實現 Dataset 與 Model 之間的 DM 執行關係。
+
+另外，為了支援一次比較多組實驗參數，新增 experiment_batch，將共同的實驗設定與各組分析結果分開管理。
+
+目前會員資料由 public.member 管理，透過 member_id 連接實驗批次；可疑因子則以 JSONB 保存於各組分析結果中。
+
+後續配合研究需求，預計逐步擴充：
+
+- User 與 Object 的繼承關係。
+- Feature Object 與 Dataset、Feature 之間的 DF 關係。
+- 個人工作區及自訂實驗目錄。
+- 多資料集與多模型的交叉實驗。
+
+透過上述設計，未來可以進一步比較不同來源資料集的共同特徵，並提高資料與模型的重用性。
+
+### 6. 實際驗證與學習心得
 
 透過網站執行多組實驗，再使用 PostgreSQL 及 Repository 查詢保存結果。
 

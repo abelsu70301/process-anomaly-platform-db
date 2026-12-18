@@ -1,3 +1,5 @@
+https://github.com/abelsu70301/process-anomaly-platform-db
+
 # 製程異常分析與可疑因子平台｜資料庫系統實作紀錄
 
 ## 專案說明
@@ -2815,3 +2817,105 @@ ORDER BY mid;
 ### 7. 後續整合
 
 目前 Member 負責平台登入身分管理，後續將依照 EER Model 設計，建立會員與 Object、個人工作區及分析資源之間的對應關係。
+
+## W15：實驗資料庫設計與 WEB 整合
+
+### 1. 資料庫架構調整
+
+根據課堂 Demo 回饋，將原本固定模型預測的平台調整為可自行設定參數的實驗平台，因此資料庫也需要支援相同資料集與模型的多次實驗紀錄。
+
+本週新增以下 SQL 檔案：
+
+| 檔案 | 用途 |
+|---|---|
+| process_co.sql | 建立分類目錄與實驗物件的關聯 |
+| experiment_batch.sql | 建立實驗批次及擴充分析執行紀錄 |
+| experiment_directory.sql | 建立實驗目錄及資料集識別機制 |
+
+### 2. EER Model 與物件重用
+
+沿用課堂所學的 Class、Object、Inheritance 與 CO 架構，管理平台的分類目錄及實驗資源。
+
+| 資料表 | 用途 |
+|---|---|
+| public.class | 保存分類目錄及 CID |
+| public.inheritance | 建立父目錄與子目錄關係 |
+| process_eer.object | 保存實驗物件及 OID |
+| process_eer.co | 建立 Class 與 Object 的多對多關係 |
+| process_eer.dataset | 保存資料集資訊 |
+| process_eer.model | 保存模型資訊 |
+
+透過 CO 將 Dataset 與 Model 放入實驗分析目錄，讓相同物件可以被不同目錄重用，不需要重複建立資料。
+
+查詢分類目錄與物件的關聯：
+
+```sql
+SELECT
+    c.cid,
+    c.name,
+    o.oid,
+    o.object_type
+FROM process_eer.co co
+JOIN public.class c ON co.cid = c.cid
+JOIN process_eer.object o ON co.oid = o.oid
+ORDER BY c.cid, o.oid;
+```
+
+透過 CID 與 OID 連接目錄及物件，確認同一個物件可以出現在不同目錄中。
+
+另外，使用 file_hash 判斷上傳的資料集內容是否相同，若已存在相同雜湊值的資料集，則沿用原本的 Dataset OID。
+
+### 3. 實驗批次與分析執行紀錄
+
+為了支援一次執行多組實驗，新增 experiment_batch，並擴充原本的 analysis_run。
+
+| 資料表 | 用途 |
+|---|---|
+| experiment_batch | 保存會員、實驗時間、資料切分及共用設定 |
+| analysis_run | 保存各組使用的資料集、模型、參數及結果 |
+
+Dataset 與 Model 透過 analysis_run 建立多對多的執行關係，對應 EER Model 中規劃的 DM 關係。
+
+例如使用同一份 AI4I 資料集與 Logistic Regression 模型，分別設定三組不同的實驗參數，系統會建立一個實驗批次及三筆分析執行紀錄。
+
+各組實驗具有獨立的 OID，並透過相同的 batch_id 識別為同一次實驗。
+
+另外使用 PostgreSQL JSONB 保存模型參數、評估指標、高風險樣本及可疑因子，保留後續擴充不同模型的彈性。
+
+### 4. FastAPI 與 WEB 整合
+
+依照課堂的後端分層架構，新增實驗相關程式。
+
+| 檔案 | 用途 |
+|---|---|
+| api/experiment.py | 接收 API 請求及回傳結果 |
+| schemas/experiment.py | 定義及驗證實驗資料格式 |
+| repositories/experiment.py | 執行資料庫新增及查詢 |
+| main.py | 註冊 Experiment Router |
+
+新增以下 API：
+
+| Method | Endpoint | 功能 |
+|---|---|---|
+| POST | `/api/experiments` | 保存實驗資料 |
+| GET | `/api/experiments` | 查詢實驗歷史紀錄 |
+
+WEB 後端取得登入會員的 member_id，透過內部 API 金鑰呼叫 DB FastAPI。
+
+DB 確認會員狀態後，由 Repository 執行資料庫操作，並透過 commit 及 rollback 管理交易，避免只保存部分實驗資料。
+
+### 5. 實際驗證與學習心得
+
+透過網站執行多組實驗，再使用 PostgreSQL 及 Repository 查詢保存結果。
+
+| Batch ID | 資料集 | 實驗組數 | 訓練次數 |
+|---|---|---:|---:|
+| 3 | ai4i2020.csv | 3 | 10 |
+| 2 | ai4i2020.csv | 2 | 10 |
+| 1 | ai4i2020.csv | 2 | 10 |
+
+歷史紀錄依會員編號查詢最近 10 次實驗批次，再取得各批次底下的實驗設定及結果，讓網站可以重新呈現過去的實驗內容。
+
+本週透過實際平台整合，讓我更了解 EER Model 如何應用在資料庫設計中，以及如何透過資料表之間的關聯達到物件重用。
+
+另外，將實驗批次與個別執行紀錄分開管理，也讓後續進行不同參數及模型比較時，可以保留完整的實驗紀錄。

@@ -1,3 +1,5 @@
+https://github.com/abelsu70301/process-anomaly-platform-db
+
 # 製程異常分析與可疑因子平台 — 資料庫系統
 
 Process Anomaly Analysis and Suspicious Factor Ranking Platform
@@ -15,27 +17,21 @@ Process Anomaly Analysis and Suspicious Factor Ranking Platform
 
 ## 專案目標
 
-本專案希望建立一套能夠協助自己進行機器學習實驗及未來論文研究的平台，
-透過統一的資料管理架構，減少重複整理資料、修改程式及保存實驗結果所需的時間。
+本專案以建立自己可以使用的機器學習實驗平台為目標，透過資料庫管理資料集、模型、實驗參數及分析結果，減少重複整理資料與保存實驗紀錄的工作。
 
-目前以 AI4I 2020 Predictive Maintenance Dataset
-作為主要開發與展示資料集，進行設備故障預測及可疑因子分析。
+目前使用 AI4I 2020 Predictive Maintenance Dataset，進行設備故障分類及可疑因子分析。
 
-預計提供以下功能：
+### 目前主要功能
 
-- 使用者身分驗證與會員管理
-- 製程資料集上傳及管理
-- 資料品質檢查
-- 資料集版本管理
-- 機器學習模型管理
-- 實驗參數設定
-- 模型訓練與故障預測
-- 模型效能評估及比較
-- 可疑因子排序
-- 實驗結果保存及歷史紀錄查詢
+- Google 登入與會員資料同步。
+- 資料集識別及重複資料集判斷。
+- 使用 Class、Object、Inheritance 與 CO 管理實驗資源。
+- 建立 Dataset、Model 與分析執行紀錄之間的關聯。
+- 保存不同實驗參數及模型評估結果。
+- 使用 JSONB 保存高風險樣本及可疑因子。
+- 依登入會員查詢個人實驗歷史紀錄。
 
-平台所提供的可疑因子排名，主要作為後續調查及研究的參考，
-不直接代表已確認的異常根本原因。
+目前以 Logistic Regression 作為實驗模型，支援相同模型不同參數的比較，後續再擴充其他模型及資料集。
 
 ---
 
@@ -604,8 +600,6 @@ Python 套件管理及後端啟動方式。
 - 使用 is_active 判斷會員是否停用。
 - 使用 Internal API Key 驗證 WEB 與 DB 之間的服務請求。
 
----
-
 #### 相關檔案
 
 | 檔案 | 用途 |
@@ -614,7 +608,90 @@ Python 套件管理及後端啟動方式。
 | WEB/server.py | 執行分析結果新增與查詢 |
 | WEB/site/js/history.js | 顯示個人歷史紀錄 |
 
-目前歷史紀錄使用獨立資料表保存，後續將配合 EER Model 整合 Dataset、Model 與分析執行關係。
+W13 的固定模型預測紀錄使用 web_analysis_history 獨立保存，W15 新增的實驗分析則透過 experiment_batch 與 analysis_run 整合至 EER Model。
+---
+
+### W15：實驗資料庫設計與 WEB 整合
+
+本週將原本獨立保存的分析結果，進一步整合至 EER Model 的資料架構，建立可支援多次實驗及不同參數比較的資料庫。
+
+#### Class 與 Object 整合
+
+- 使用 public.class 管理平台目錄。
+- 使用 public.inheritance 建立目錄上下層關係。
+- 建立 process_eer.co，連接分類目錄與實驗物件。
+- 建立實驗分析目錄及 v_experiment_directory View。
+- 透過 CO 讓相同的 Dataset 與 Model 可以被不同目錄重用。
+
+#### 實驗資料管理
+
+- 使用 file_hash 判斷是否為相同資料集，避免重複建立相同內容的資料集物件。
+- 新增 experiment_batch，保存每次實驗的共用設定。
+- 擴充 analysis_run，保存各組實驗參數及結果。
+- 使用 JSONB 保存模型設定、評估指標及可疑因子。
+- 使用 Batch ID 整合同一次執行的多組實驗。
+- 使用 Foreign Key 與 Unique Constraint 維護資料關聯及唯一性。
+
+#### API 與權限管理
+
+- 新增 Experiment Router、Schema 及 Repository。
+- 透過內部 API 金鑰驗證 WEB 後端請求。
+- 確認會員存在且帳號為啟用狀態。
+- 使用 SQLAlchemy Session 管理資料庫交易。
+- 使用最小權限原則設定 dev_user 的資料表存取權限。
+- 支援查詢目前會員最近 10 次實驗紀錄。
+
+---
+
+## 製程實驗資料庫架構
+
+目前使用 public 與 process_eer 兩個 Schema，分別管理平台基礎資料及製程實驗資料。
+
+| Schema | Table / View | 用途 |
+|---|---|---|
+| public | member | 保存登入會員資料 |
+| public | class | 管理分類目錄 |
+| public | inheritance | 建立父目錄與子目錄關係 |
+| process_eer | object | 保存實驗物件的共用 OID |
+| process_eer | co | 建立 Class 與 Object 的多對多關係 |
+| process_eer | dataset | 保存資料集名稱、版本及檔案雜湊值 |
+| process_eer | model | 保存模型名稱、演算法及版本 |
+| process_eer | experiment_batch | 保存實驗批次及共用設定 |
+| process_eer | analysis_run | 保存 Dataset 與 Model 的各組執行紀錄 |
+| process_eer | web_analysis_history | 保存舊版固定模型預測紀錄 |
+| process_eer | v_experiment_directory | 提供實驗目錄查詢 |
+
+### EER Model 與實作對應
+
+| EER 概念 | 實際資料表或欄位 |
+|---|---|
+| Class | public.class |
+| Inheritance | public.inheritance |
+| Object | process_eer.object |
+| CO | process_eer.co |
+| Dataset | process_eer.dataset |
+| Model | process_eer.model |
+| DM 執行關係 | process_eer.analysis_run |
+| 實驗批次 | process_eer.experiment_batch |
+
+Dataset、Model 與 AnalysisRun 透過 OID 對應 Object。
+
+Dataset 與 Model 透過 analysis_run 建立多對多的執行關係，允許相同資料集與模型使用不同參數重複執行。
+
+experiment_batch 則負責整合同一次操作所產生的多組實驗結果。
+
+### 實驗資料保存流程
+
+1. WEB 後端取得登入會員的 member_id。
+2. DB API 驗證內部金鑰及會員狀態。
+3. 取得實驗目錄 CID。
+4. 透過 file_hash 查詢或建立 Dataset Object。
+5. 取得對應的 Model Object。
+6. 透過 CO 建立實驗資源與目錄的關聯。
+7. 建立 Experiment Batch，取得 batch_id。
+8. 為各組實驗建立 AnalysisRun Object 及執行紀錄。
+9. 保存實驗參數、評估指標及高風險樣本。
+10. 完成資料庫交易並回傳實驗批次資訊。
 
 ---
 
@@ -633,7 +710,8 @@ DB/
 │   │   │   ├── notes.py
 │   │   │   ├── root.py
 │   │   │   ├── subclass.py
-│   │   │   └── users.py
+│   │   │   ├── users.py
+│   │   │   └── experiment.py
 │   │   │
 │   │   ├── core/
 │   │   │   ├── auth.py
@@ -648,11 +726,13 @@ DB/
 │   │   │
 │   │   ├── repositories/
 │   │   │   ├── member.py
-│   │   │   └── subclass.py
+│   │   │   ├── subclass.py
+│   │   │   └── experiment.py
 │   │   │
 │   │   ├── schemas/
 │   │   │   ├── note.py
-│   │   │   └── user.py
+│   │   │   ├── user.py
+│   │   │   └── experiment.py
 │   │   │
 │   │   ├── logging_db.py
 │   │   └── main.py
@@ -664,7 +744,10 @@ DB/
 ├── psql/
 │   ├── academic.sql
 │   ├── process_eer.sql
-│   └── process_vdata.sql
+│   ├── process_vdata.sql
+│   ├── process_co.sql
+│   ├── experiment_batch.sql
+│   └── experiment_directory.sql
 │
 ├── .gitignore
 ├── README.md
@@ -692,6 +775,16 @@ DB/
 | logging_db.py | 處理 API Session 與 Log 寫入 |
 | alembic/ | 管理資料庫結構版本 |
 | psql/ | 保存 PostgreSQL SQL Script |
+
+### 實驗功能程式分層
+
+| 檔案 | 用途 |
+|---|---|
+| `api/app/main.py` | 註冊 Experiment Router |
+| `api/app/api/experiment.py` | 接收實驗保存及歷史查詢請求 |
+| `api/app/schemas/experiment.py` | 定義及驗證實驗資料格式 |
+| `api/app/repositories/experiment.py` | 執行資料庫新增、查詢及資料整理 |
+| `api/app/core/database.py` | 提供資料庫連線及 Session |
 
 ### API 執行流程範例
 
@@ -774,6 +867,15 @@ JSON Response
 Notes、Subclass 及 DB 的 Current Member API
 需要通過 JWT 身分驗證。
 
+### Experiment API
+
+| Method | Endpoint | 功能 |
+|---|---|---|
+| POST | `/api/experiments` | 保存實驗批次及各組分析結果 |
+| GET | `/api/experiments` | 查詢指定會員最近 10 次實驗紀錄 |
+
+Experiment API 由 WEB 後端呼叫，使用 X-Internal-Key 驗證服務請求，並確認會員帳號狀態。
+
 ---
 
 ## 資料庫 SQL 檔案
@@ -783,6 +885,10 @@ Notes、Subclass 及 DB 的 Current Member API
 | `psql/academic.sql` | Class、Inheritance、Object、CO、Member、Function 與 View |
 | `psql/process_eer.sql` | 建立 process_eer Schema 及 EER 資料表 |
 | `psql/process_vdata.sql` | 建立 AI4I 資料集、模型及分析測試紀錄 |
+| `psql/analysis_history.sql` | 建立舊版預測歷史紀錄資料表 |
+| `psql/process_co.sql` | 建立分類目錄與實驗物件的關聯 |
+| `psql/experiment_batch.sql` | 建立實驗批次及擴充分析執行紀錄 |
+| `psql/experiment_directory.sql` | 建立實驗目錄、View 及資料集雜湊值欄位 |
 
 ---
 
@@ -931,3 +1037,16 @@ __pycache__/
 | [README.md](README.md) | 專案介紹、技術架構、開發進度及執行方式 |
 | [psql.md](psql.md) | 資料庫課程學習內容、SQL 操作及實作紀錄 |
 | [ai.md](ai.md) | AI Coding 協助過程、問題分析、除錯及學習心得 |
+
+---
+
+## 後續改善方向
+
+- 整合 Member 與 Object 的身分對應。
+- 建立個人工作區及可自行管理的實驗目錄。
+- 建立 Feature 資料表及 Dataset–Feature 關係。
+- 完善資料集版本管理及原始資料保存。
+- 支援多資料集與多模型實驗。
+- 新增實驗名稱、備註修改及歷史紀錄搜尋。
+- 完善實驗資料的權限管理。
+- 練習 Docker 環境建置與部署。

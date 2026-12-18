@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles  #StaticFiles → 讓 FastAPI 可以提供靜態檔案（圖片、CSS、JS 等等）
-from app.api import notes, users, subclass, auth, root, summary #把 .py 裡的 API 路徑都掛到這個 FastAPI 應用程式裡
+from app.api import notes, users, subclass, auth, root, summary, experiment #把 .py 裡的 API 路徑都掛到這個 FastAPI 應用程式裡
 from pydantic import BaseModel
 import uuid  #讓每一個 Request 都有自己的唯一編號
 import time
@@ -128,6 +128,7 @@ app.include_router(subclass.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
 app.include_router(root.router, prefix="/api")
 app.include_router(summary.router, prefix="/api")
+app.include_router(experiment.router, prefix="/api")  # 註冊實驗保存及查詢相關 API
 
 @app.get("/api/health")
 #GET 是 HTTP 的一種 Method（方法），主要用來「取得資料」
